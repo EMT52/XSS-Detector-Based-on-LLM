@@ -1,5 +1,16 @@
 import os
 import time
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
+from datetime import datetime
+import fcntl
+import logging
+from pathlib import Path
+import re
+import sys
+import tempfile
+import traceback
+from zoneinfo import ZoneInfo
+
 from tqdm import tqdm
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError
@@ -8,8 +19,77 @@ import threading
 from models.verify_model import Sanitizer_Tester
 from models.output_model import save_output, record_llm_result
 from models.context_model import context, TimeoutException
-import logging
-import traceback
+
+
+LOG_DIRECTORY = Path(__file__).resolve().parent / 'output'
+LOG_TIMEZONE = ZoneInfo('Asia/Shanghai')
+LOG_NAME = re.compile(r'[0-9]{8}-[0-9]{4}\.log')
+
+
+@contextmanager
+def latest_log(directory):
+    directory.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', buffering=1,
+                                     dir=directory, delete=False) as stream:
+        temporary = Path(stream.name)
+        try:
+            lock = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                stamp = datetime.now(LOG_TIMEZONE).strftime('%Y%m%d-%H%M')
+                path = directory / f'{stamp}.log'
+                os.replace(temporary, path)
+                for old in directory.iterdir():
+                    if old != path and LOG_NAME.fullmatch(old.name) and old.is_file():
+                        old.unlink()
+            finally:
+                os.close(lock)
+            yield path, stream
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+class DiagnosticFormatter(logging.Formatter):
+    def format(self, record):
+        time = datetime.fromtimestamp(record.created, LOG_TIMEZONE).strftime('%H:%M:%S')
+        return f'{time} {record.levelname} {record.name} ({record.filename}:{record.lineno})'
+
+
+def run_with_log(run, args):
+    terminal = sys.stderr
+    try:
+        with latest_log(LOG_DIRECTORY) as (path, log), open(os.devnull, 'w') as sink:
+            print(f'[准备] 日志 {path}', file=terminal, flush=True)
+            print(f'开始时间 {datetime.now(LOG_TIMEZONE).isoformat(timespec="seconds")}', file=log)
+            root = logging.getLogger()
+            previous_handlers = root.handlers
+            handler = logging.StreamHandler(log)
+            handler.setLevel(logging.WARNING)
+            handler.setFormatter(DiagnosticFormatter())
+            root.handlers = [handler]
+            try:
+                with redirect_stdout(sink), redirect_stderr(sink):
+                    run(args, terminal, log)
+            except KeyboardInterrupt:
+                print('运行已中断。', file=log)
+                print('[中断]', file=terminal, flush=True)
+                return 130
+            except Exception as exc:
+                print(f'运行失败（{type(exc).__name__}）', file=log)
+                for frame in traceback.extract_tb(exc.__traceback__):
+                    print(f'  {frame.filename}:{frame.lineno} {frame.name}', file=log)
+                print('[失败] 详情见日志。', file=terminal, flush=True)
+                return 1
+            finally:
+                root.handlers = previous_handlers
+                handler.close()
+
+            print('运行已完成。', file=log)
+            print('[完成]', file=terminal, flush=True)
+    except OSError as exc:
+        print(f'无法保存运行日志（{exc.strerror}），目录 {LOG_DIRECTORY}', file=terminal, flush=True)
+        return 1
+    return 0
 
 # 创建logger实例
 logger = logging.getLogger(__name__)
@@ -82,9 +162,7 @@ def process_file(test_put_path, context, results, results_lock, timeout=120):
                 "error": str(e)
             }
 
-if __name__ =="__main__":
-    args = parse_args()
-
+def run(args, terminal, run_log):
     results = {
         "vulnerable_files": {},
         "safe_files": {},
@@ -102,7 +180,7 @@ if __name__ =="__main__":
 
     tester = Sanitizer_Tester()
 
-    context = context(
+    test_context = context(
         tester,
         enable_llm=args.enable_llm,
         llm_provider=args.llm_provider,
@@ -111,18 +189,10 @@ if __name__ =="__main__":
         llm_api_base=args.llm_api_base
     )
     
-    if args.enable_llm:
-        print(f"[+] LLM Enhanced Mode: Enabled")
-        print(f"[+] LLM Provider: {args.llm_provider}")
-        print(f"[+] LLM Model: {args.llm_model or 'default'}")
-        print(f"[+] LLM API Base: {args.llm_api_base or 'default'}")
-        print(f"[+] LLM Workers: {args.llm_workers}")
-    else:
-        print(f"[+] LLM Enhanced Mode: Disabled")
-    
-    print(f"[+] Timeout per file: {args.timeout}s")
+    print(f'LLM 启用 {args.enable_llm}，每文件超时 {args.timeout} 秒。', file=run_log)
     
     cms_list = [item for item in os.scandir(test_path) if item.is_dir()]
+    thread_times = []
     try:
         with ThreadPoolExecutor(max_workers=8) as executor:
             tasks = []
@@ -139,14 +209,14 @@ if __name__ =="__main__":
                     if os.path.isfile(test_put_path):
                         file_list.append(test_put_path)
             
-            print(f"[+] Found {len(file_list)} files to test")
+            print(f'常规测试开始，共 {len(file_list)} 个文件。', file=run_log)
             
             # 提交所有测试任务
             for test_put_path in file_list:
                 future = executor.submit(
                     process_file,
                     test_put_path,
-                    context,
+                    test_context,
                     results,
                     results_lock,
                     args.timeout
@@ -154,8 +224,8 @@ if __name__ =="__main__":
                 tasks.append(future)
             
             # 等待所有任务完成
-            thread_times = []
-            for future in tqdm(as_completed(tasks), total=len(tasks), desc="Processing files"):
+            for future in tqdm(as_completed(tasks), total=len(tasks), desc="Processing files",
+                               file=terminal):
                 try:
                     thread_start_time = time.time()
                     future.result(timeout=args.timeout+10)
@@ -174,9 +244,8 @@ if __name__ =="__main__":
         
         # 阶段2: LLM批量测试所有safe文件（如果启用LLM）
         if args.enable_llm and results["safe_files"]:
-            print(f"\n[+] Starting LLM-enhanced testing for {len(results['safe_files'])} safe files...")
-            print(f"[+] LLM parallel workers: {args.llm_workers}")
-            logging.info(f"[LLM] Starting batch LLM testing for {len(results['safe_files'])} files with {args.llm_workers} workers")
+            print(f"LLM 测试开始，共 {len(results['safe_files'])} 个文件，"
+                  f"并行数 {args.llm_workers}。", file=run_log)
             
             llm_start_time = time.time()
             llm_tested = 0
@@ -188,7 +257,7 @@ if __name__ =="__main__":
             def process_llm_file(test_put_path):
                 """单个文件的LLM测试任务"""
                 try:
-                    llm_result = context._try_llm_after_timeout(test_put_path, timeout=60)
+                    llm_result = test_context._try_llm_after_timeout(test_put_path, timeout=60)
                     return test_put_path, llm_result, None
                 except Exception as e:
                     return test_put_path, None, e
@@ -199,7 +268,8 @@ if __name__ =="__main__":
                     for path in safe_files_list
                 ]
                 
-                for future in tqdm(as_completed(llm_futures), total=len(llm_futures), desc="LLM testing safe files"):
+                for future in tqdm(as_completed(llm_futures), total=len(llm_futures),
+                                   desc="LLM testing safe files", file=terminal):
                     try:
                         test_put_path, llm_result, error = future.result(timeout=120)
                         
@@ -228,18 +298,18 @@ if __name__ =="__main__":
             llm_end_time = time.time()
             llm_duration = llm_end_time - llm_start_time
             
-            print(f"\n[+] LLM testing complete:")
-            print(f"    - Files tested: {llm_tested}")
-            print(f"    - Vulnerabilities found: {llm_found}")
-            print(f"    - Time taken: {llm_duration:.2f}s")
-            logging.info(f"[LLM] Batch testing complete: {llm_tested} tested, {llm_found} vulnerabilities found, {llm_duration:.2f}s")
+            print(f'LLM 测试完成，已测试 {llm_tested} 个文件，确认 {llm_found} 项，'
+                  f'耗时 {llm_duration:.2f} 秒。', file=run_log)
         
         # 重新计算总时间（包括LLM测试）
         final_end_time = time.time()
         final_total_runtime = final_end_time - start_time
         
-        print(f"[*] Total runtime: {final_total_runtime:.4f} seconds")
-        logging.info(f"[*] Total runtime: {final_total_runtime:.4f} seconds")
-        logging.info(f"[*] Total thread time: {total_thread_time:.4f} seconds")
+        print(f'总耗时 {final_total_runtime:.4f} 秒，线程累计 {total_thread_time:.4f} 秒。',
+              file=run_log)
         results["testing_duration"] = final_total_runtime
         save_output(results, result_file)
+
+
+if __name__ == '__main__':
+    raise SystemExit(run_with_log(run, parse_args()))

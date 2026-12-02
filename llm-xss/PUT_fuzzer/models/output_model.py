@@ -128,6 +128,16 @@ def save_output(results, output_file):
         vulnerable[path] = _format_put_result(entry, found=True)
     for path, entry in unconfirmed.items():
         unconfirmed[path] = _format_put_result(entry, found=False)
+    standard_count = sum("LLM_result" not in entry for entry in vulnerable.values())
+    llm_count = len(vulnerable) - standard_count
+    snapshot.pop("report", None)
+    snapshot = {
+        "report": (
+            f"This run detected vulnerabilities in {len(vulnerable)} PUT files: "
+            f"{standard_count} through standard testing and {llm_count} through LLM testing."
+        ),
+        **snapshot,
+    }
     payload = json.dumps(snapshot, indent=4, ensure_ascii=False, allow_nan=False)
 
     output_path = Path(output_file)

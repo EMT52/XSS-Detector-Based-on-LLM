@@ -41,7 +41,11 @@ class SaveOutputTests(unittest.TestCase):
         self.save(first)
         first_bytes = self.output.read_bytes()
         self.save(second)
-        self.assertEqual(json.loads(self.output.read_text()), second)
+        self.assertEqual(json.loads(self.output.read_text()), {
+            "report": "This run detected vulnerabilities in 0 PUT files: "
+                      "0 through standard testing and 0 through LLM testing.",
+            **second,
+        })
         history = list((self.output.parent / "history").glob("*.json"))
         self.assertEqual(len(history), 1)
         self.assertEqual(history[0].read_bytes(), first_bytes)
@@ -57,7 +61,31 @@ class SaveOutputTests(unittest.TestCase):
         }})
         for expected in (finding, no_finding, finding):
             self.save(expected)
-            self.assertEqual(json.loads(self.output.read_text()), expected)
+            standard_count = len(expected["vulnerable_files"])
+            self.assertEqual(json.loads(self.output.read_text()), {
+                "report": f"This run detected vulnerabilities in {standard_count} PUT files: "
+                          f"{standard_count} through standard testing and 0 through LLM testing.",
+                **expected,
+            })
+
+    def test_report_is_first_and_counts_standard_and_llm_findings(self):
+        results = run_results(vulnerable={
+            "app/1": {"payload": "standard", "test_count": 1},
+            "app/2": {"payload": "standard", "test_count": 2},
+            "app/3": {
+                "payload": "llm", "standard_result": {"test_count": 0},
+                "llm_details": {"provider": "deepseek", "payloads_tested": 1},
+            },
+        })
+        self.save(results)
+        saved = json.loads(self.output.read_text())
+        self.assertEqual(next(iter(saved)), "report")
+        self.assertEqual(saved["report"],
+                         "This run detected vulnerabilities in 3 PUT files: "
+                         "2 through standard testing and 1 through LLM testing.")
+        first_bytes = self.output.read_bytes()
+        self.save(saved)
+        self.assertEqual(self.output.read_bytes(), first_bytes)
 
     def test_duplicate_categories_are_disjoint_without_mutating_caller(self):
         results = run_results(vulnerable={"app/1": {}}, safe={"app/1": {}, "app/2": {}})
@@ -79,7 +107,11 @@ class SaveOutputTests(unittest.TestCase):
             "standard_result": {"test_count": 0, "error": "未完成"},
         }})
         self.save(expected)
-        self.assertEqual(json.loads(self.output.read_text()), expected)
+        self.assertEqual(json.loads(self.output.read_text()), {
+            "report": "This run detected vulnerabilities in 0 PUT files: "
+                      "0 through standard testing and 0 through LLM testing.",
+            **expected,
+        })
         archived = next((self.output.parent / "history").glob("*.json"))
         self.assertEqual(archived.read_bytes(), old)
 

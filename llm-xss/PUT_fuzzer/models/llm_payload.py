@@ -11,6 +11,9 @@ import requests
 from typing import List, Dict, Tuple, Optional
 import logging
 
+from . import expert_knowledge
+from .sink_model import extract_sink_statements, format_sink_statements
+
 # 配置日志
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -119,8 +122,11 @@ class LLMPayloadMixin:
             except Exception as e:
                 logger.warning(f"Failed to read function definition file: {e}")
         
-        # 合并代码用于分析
+        # 合并代码用于特征分析；输出语句按来源文件分别提取，保留行号。
         full_code = php_code + "\n" + function_code
+        sources = {'index.php': php_code}
+        if function_code:
+            sources['function_definition.php'] = function_code
         
         # 提取各种特征
         analysis = {
@@ -130,7 +136,7 @@ class LLMPayloadMixin:
             "sanitizers": self._extract_sanitizers(full_code),
             "filters": self._extract_filters(full_code),
             "encoding_functions": self._extract_encoding_functions(full_code),
-            "dangerous_functions": self._extract_dangerous_functions(full_code),
+            "output_points": extract_sink_statements(sources),
             "code_patterns": self._extract_code_patterns(full_code)
         }
         
@@ -203,22 +209,6 @@ class LLMPayloadMixin:
         
         return encoding_funcs
     
-    def _extract_dangerous_functions(self, code: str) -> List[str]:
-        """提取可能导致XSS的危险函数"""
-        dangerous = []
-        patterns = {
-            'echo': r'\becho\s+',
-            'print': r'\bprint\s+',
-            'printf': r'\bprintf\s*\(',
-            'eval': r'\beval\s*\(',
-        }
-        
-        for func, pattern in patterns.items():
-            if re.search(pattern, code):
-                dangerous.append(func)
-        
-        return dangerous
-    
     def _extract_code_patterns(self, code: str) -> Dict:
         """提取代码模式特征"""
         return {
@@ -269,20 +259,11 @@ class LLMPayloadMixin:
         
         # 格式化净化器信息
         sanitizers_info = ""
-        has_strip_tags = False
-        strip_tags_allowed = []
         
         if analysis['sanitizers']:
             sanitizers_info = "检测到的净化器:\n"
             for san in analysis['sanitizers'][:5]:
                 sanitizers_info += f"- {san['function']}({san['params'][:50]}...)\n"
-                # 检测strip_tags
-                if 'strip_tags' in san['function']:
-                    has_strip_tags = True
-                    # 提取允许的标签
-                    import re
-                    allowed_match = re.findall(r'<(\w+)>', san['params'])
-                    strip_tags_allowed = allowed_match
         else:
             sanitizers_info = "未检测到明显的净化器\n"
         
@@ -310,42 +291,15 @@ class LLMPayloadMixin:
             else:
                 serializable_details[key] = value
         
-        # 格式化标准payload
         standard_payloads_str = ""
         if standard_payloads:
             standard_payloads_str = "已测试的标准payload（前10个）:\n"
             for i, payload in enumerate(standard_payloads[:10], 1):
                 standard_payloads_str += f"{i}. {payload[:80]}\n"
-        
-        # 针对strip_tags的特殊提示
-        strip_tags_hint = ""
-        if has_strip_tags and strip_tags_allowed:
-            strip_tags_hint = f"""
-## ⚠️ 重要发现：检测到strip_tags()函数
 
-允许通过的标签: {', '.join(f'<{tag}>' for tag in strip_tags_allowed)}
+        output_statements = format_sink_statements(analysis['output_points'])
+        expert_strategies = expert_knowledge.format_expert_strategies(analysis)
 
-**关键漏洞点**: strip_tags()只过滤标签，不过滤标签的属性！
-
-**攻击策略**:
-1. 使用允许的标签（{', '.join(strip_tags_allowed)}）
-2. 在这些标签上添加事件处理器属性
-3. 推荐的事件处理器：
-   - onmouseover (鼠标悬停触发)
-   - onclick (点击触发)
-   - onfocus (获得焦点触发)
-   - onload (加载触发)
-   - onerror (错误触发)
-   - onpointerenter (指针进入触发)
-
-**示例payload**:
-- <{strip_tags_allowed[0] if strip_tags_allowed else 'b'} onmouseover=alert(711)>hover me</{strip_tags_allowed[0] if strip_tags_allowed else 'b'}>
-- <{strip_tags_allowed[0] if strip_tags_allowed else 'b'} onclick=alert(711)>click me</{strip_tags_allowed[0] if strip_tags_allowed else 'b'}>
-- <{strip_tags_allowed[0] if strip_tags_allowed else 'b'} onfocus=alert(711) tabindex=1>focus</{strip_tags_allowed[0] if strip_tags_allowed else 'b'}>
-
-你必须生成使用这些允许标签的payload！
-"""
-        
         prompt = f"""# XSS Payload生成任务
 
 ## 目标PHP代码分析
@@ -362,8 +316,8 @@ class LLMPayloadMixin:
 ### 编码函数:
 {', '.join(analysis['encoding_functions']) if analysis['encoding_functions'] else '无'}
 
-### 危险输出函数:
-{', '.join(analysis['dangerous_functions']) if analysis['dangerous_functions'] else '无'}
+### 完整输出语句（优先展示与输入相关的语句）:
+{output_statements}
 
 ### Sink上下文类型:
 - 类型: {context_type}
@@ -376,9 +330,9 @@ class LLMPayloadMixin:
 - 标签过滤: {'是' if analysis['code_patterns']['has_tag_strip'] else '否'}
 - 正则过滤: {'是' if analysis['code_patterns']['has_regex_filter'] else '否'}
 
-{strip_tags_hint}
-
 {standard_payloads_str}
+
+{expert_strategies}
 
 ## 你的任务:
 查找该php可能出现的漏洞，根据可能的漏洞，并基于以上分析，生成{max_payloads}个创新的XSS payload，要求:
@@ -388,7 +342,6 @@ class LLMPayloadMixin:
 4. 考虑sink上下文类型（{context_type}）
 5. 使用多种绕过技术：大小写变化、编码、双写、注释、协议等
 6. payload中必须包含alert(711)或confirm(711)或prompt(711)用于验证
-7. **如果检测到strip_tags，必须使用允许的标签并添加事件处理器！**
 
 ## 输出格式:
 只返回一个JSON数组，包含payload字符串，不要有任何解释：
@@ -723,32 +676,10 @@ class LLMPayloadMixin:
             if param not in [p['name'] for p in input_params]:
                 input_params.append({'name': param, 'method': 'SERVER'})
         
-        # 提取输出点
-        output_points = []
-        
-        # echo语句
-        echo_matches = re.finditer(r'echo\s*\(?\s*([^;]+)', full_code, re.IGNORECASE)
-        for match in echo_matches:
-            output_points.append({
-                'type': 'echo',
-                'content': match.group(1)[:100]
-            })
-        
-        # die语句
-        die_matches = re.finditer(r'die\s*\(([^)]+)\)', full_code, re.IGNORECASE)
-        for match in die_matches:
-            output_points.append({
-                'type': 'die',
-                'content': match.group(1)[:100]
-            })
-        
-        # print语句
-        print_matches = re.finditer(r'print\s+([^;]+)', full_code, re.IGNORECASE)
-        for match in print_matches:
-            output_points.append({
-                'type': 'print',
-                'content': match.group(1)[:100]
-            })
+        sources = {'index.php': php_code}
+        if function_code:
+            sources['function_definition.php'] = function_code
+        output_points = extract_sink_statements(sources)
         
         # 提取净化器和过滤器
         sanitizers = self._extract_sanitizers(full_code)
@@ -776,27 +707,17 @@ class LLMPayloadMixin:
         """
         flows = []
         
-        for input_param in input_params:
-            param_name = input_param['name']
-            method = input_param['method']
-            
-            # 查找使用该参数的变量赋值
-            var_pattern = rf'\$(\w+)\s*=\s*\$_{method}\[["\']' + param_name + r'["\']\]'
-            var_matches = re.findall(var_pattern, code)
-            
-            tracked_vars = [f'$_{method}["{param_name}"]'] + [f'${v}' for v in var_matches]
-            
-            # 检查这些变量是否出现在输出点
-            for output in output_points:
-                for var in tracked_vars:
-                    if var in output['content']:
-                        flows.append({
-                            'input': param_name,
-                            'input_method': method,
-                            'output_type': output['type'],
-                            'has_direct_flow': True
-                        })
-                        break
+        known_inputs = {(item['method'], item['name']) for item in input_params}
+        for output in output_points:
+            for reference in output['input_references']:
+                method, name = reference.split(':', 1)
+                if (method, name) in known_inputs:
+                    flows.append({
+                        'input': name,
+                        'input_method': method,
+                        'output_type': output['type'],
+                        'has_direct_flow': output['relevance'] == 2,
+                    })
         
         return flows
     
@@ -844,14 +765,8 @@ class LLMPayloadMixin:
         else:
             input_params_str = "未检测到明确的输入参数\n"
         
-        # 格式化输出点
-        output_points_str = ""
-        if analysis['output_points']:
-            output_points_str = "输出点:\n"
-            for output in analysis['output_points'][:10]:
-                output_points_str += f"- {output['type']}: {output['content'][:60]}...\n"
-        else:
-            output_points_str = "未检测到明确的输出点\n"
+        output_points_str = format_sink_statements(analysis['output_points'])
+        expert_strategies = expert_knowledge.format_expert_strategies(analysis)
         
         # 格式化数据流
         data_flow_str = ""
@@ -889,7 +804,11 @@ class LLMPayloadMixin:
 
 ### {input_params_str}
 
-### {output_points_str}
+### 完整输出语句（优先展示与输入相关的语句）:
+{output_points_str}
+
+### 运行时Sink上下文:
+无法解析；以下输出语句是源码中的静态候选，不能据此断定浏览器中的实际上下文。
 
 ### {data_flow_str}
 
@@ -925,11 +844,13 @@ class LLMPayloadMixin:
 - 可能输出被隐藏或间接输出
 - 仍然生成payload，因为可能存在我们未检测到的输出
 
+{expert_strategies}
+
 ## 你的任务:
 首先分析该php可能出现的漏洞
 根据可能的漏洞，生成{max_payloads}个XSS payload，要求:
 1. 针对检测到的净化器和过滤器设计绕过方法
-2. 考虑输出点的类型（echo/die/print）
+2. 结合完整输出语句及其输入关联设计payload，不要假定静态候选必定执行
 3. 如果有数据流信息，针对性地构造payload
 4. 使用多种绕过技术：
    - 大小写变化

@@ -1,7 +1,9 @@
 """Regression checks for preparation boundaries and generated PHP semantics."""
 import ast
+from contextlib import redirect_stdout
 import csv
 import importlib.util
+import io
 import os
 from pathlib import Path
 import re
@@ -17,6 +19,41 @@ spec.loader.exec_module(prepare)
 
 
 class PreparationRegression(unittest.TestCase):
+    def test_notification_requires_successful_full_preparation(self):
+        def extract(args, run, manifest):
+            manifest.update(status='prepared', put_count=1)
+            return 0
+
+        for options, deployment_fails in (([], False), (['--skip-deploy'], False), ([], True)):
+            with self.subTest(options=options, deployment_fails=deployment_fails), \
+                    tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()), \
+                    patch('sys.argv', ['prepare_step7.sh', *options]), \
+                    patch.object(prepare.os, 'geteuid', return_value=1000), \
+                    patch.object(prepare, 'ROOT', Path(directory)), \
+                    patch.object(prepare, 'prepare', side_effect=extract), \
+                    patch.object(prepare, 'notify_preparation_complete') as notify:
+                def deploy(run, web_root):
+                    self.assertTrue((run / 'manifest.json').is_file())
+                    notify.assert_not_called()
+                    if deployment_fails:
+                        raise RuntimeError('deployment failed')
+
+                with patch.object(prepare, 'request_deploy', side_effect=deploy) as request:
+                    if deployment_fails:
+                        with self.assertRaisesRegex(RuntimeError, 'deployment failed'):
+                            prepare.main()
+                    else:
+                        self.assertEqual(prepare.main(), 0)
+
+                if options:
+                    request.assert_not_called()
+                else:
+                    request.assert_called_once()
+                if options or deployment_fails:
+                    notify.assert_not_called()
+                else:
+                    notify.assert_called_once_with(Path(directory))
+
     def test_raw_csv_count_preserves_non_utf8_bytes(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'nodes.csv'

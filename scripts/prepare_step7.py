@@ -16,6 +16,8 @@ import sys
 import time
 from datetime import datetime
 
+from prepare_notification import notify_preparation_complete
+
 ROOT = Path(__file__).resolve().parents[1]
 EXTRACTOR = ROOT / 'llm-xss/PUT_extractor'
 TARGET = 'php-app'
@@ -499,8 +501,10 @@ def main():
             print(f'已跳过部署；后续执行：./prepare_step7.sh --deploy-only {run}')
         else:
             print('已到达步骤 7 入口；PUT_fuzzer 尚未运行。')
-        print(f'日志及实验记录：{run / "manifest.json"}')
-        return 0
+        print(f'日志及实验记录：{run / "manifest.json"}', flush=True)
+    if not args.skip_deploy:
+        notify_preparation_complete(ROOT)
+    return 0
 
 
 if __name__ == '__main__':

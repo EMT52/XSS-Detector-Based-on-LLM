@@ -127,6 +127,7 @@ python PUT_fuzzer.py --output output/php-app.json
 ```
 
 `prepare_step7.sh` 沿用原步骤 1～6，完成后部署 PUT，停在步骤 7 入口。
+从 WSL 执行 `./init.sh` 进入容器后，完整准备和部署成功会在 Windows 桌面显示一条静音系统通知。
 手动运行 `PUT_fuzzer.py` 才执行浏览器测试。结果保存在本机
 `llm-xss/PUT_fuzzer/output/php-app.json`，每批准备记录在 `runs/preparation/`。
 容器 Web 根目录位于 `.docker-state/www/`，与本批次备份保持在同一文件系统，
