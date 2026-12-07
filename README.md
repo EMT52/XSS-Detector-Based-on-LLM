@@ -16,7 +16,7 @@ docker load -i xss-env-linux-amd64.tar.gz
 python3 scripts/download_expert_model.py
 docker compose build lab
 docker compose up -d lab
-docker compose exec -T lab bash -lc 'cd /workspace/XSS && python3 scripts/build_expert_index.py'
+docker compose exec --user xss -T lab bash -lc 'cd /workspace/XSS && python3 scripts/build_expert_index.py'
 ./init.sh
 
 # 已进入容器 Bash，以下都是普通命令，可逐条执行、修改和调试

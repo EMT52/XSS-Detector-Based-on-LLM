@@ -9,7 +9,7 @@
 更新知识时：
 
 1. 复制 `strategy-template.json.example` 为 `strategies/` 下的一个新 `.json` 文件，填入唯一 `id`、非空 `summary`、来源和适用规则。空触发条件与空示例允许存在；不要把示例代码当作已核验的策略文本。已有条目仍可继续在 `applicability.json` 中维护规则。
-2. 在项目根目录运行 `docker compose exec -T lab bash -lc 'cd /workspace/XSS && python3 scripts/build_expert_index.py'`。构建脚本会校验所有 ID 和规则，重建索引及清单。首次安装时先在 WSL 主机运行 `python3 scripts/download_expert_model.py`。
+2. 在项目根目录运行 `docker compose exec --user xss -T lab bash -lc 'cd /workspace/XSS && python3 scripts/build_expert_index.py'`。构建脚本会校验所有 ID 和规则，重建索引及清单。首次安装时先在 WSL 主机运行 `python3 scripts/download_expert_model.py`。
 3. 将新知识文件和更新后的 `index/` 一起提交 Git。`.docker-state/embeddings` 只是本机模型权重缓存，不提交。以后新增策略无需修改检索模块或 Prompt 代码。
 
 索引清单记录知识源哈希、嵌入模型 ID、固定模型修订版及依赖版本。索引缺失或过期时，启用专家检索的 LLM 阶段会明确报错并提示重建。当前索引约 336 KB；模型文件约 91 MB。

@@ -37,6 +37,11 @@ def initialize():
         path = ROOT / relative
         path.mkdir(parents=True, exist_ok=True)
         os.chown(path, uid, gid)
+    # The extractor config opens this file on import. A prior root-run command
+    # may have created it on the bind mount with permissions that block xss.
+    extractor_log = ROOT / 'llm-xss/PUT_extractor/log/XSSky.log'
+    extractor_log.touch(exist_ok=True)
+    os.chown(extractor_log, uid, gid)
     # Keep the web deployment and run backups on the same filesystem for atomic rename.
     web = ROOT / '.docker-state/www'
     alias = Path('/var/www/xss')
