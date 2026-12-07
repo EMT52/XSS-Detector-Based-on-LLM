@@ -298,7 +298,8 @@ class LLMPayloadMixin:
                 standard_payloads_str += f"{i}. {payload[:80]}\n"
 
         output_statements = format_sink_statements(analysis['output_points'])
-        expert_strategies = expert_knowledge.format_expert_strategies(analysis)
+        expert_strategies, self._expert_strategy_ids = (
+            expert_knowledge.format_expert_strategies(analysis, return_ids=True))
 
         prompt = f"""# XSS Payload生成任务
 
@@ -690,6 +691,8 @@ class LLMPayloadMixin:
         data_flow = self._simple_data_flow_analysis(full_code, input_params, output_points)
         
         return {
+            'php_code': php_code[:2000],
+            'function_code': function_code[:1000],
             'input_params': input_params,
             'output_points': output_points,
             'sanitizers': sanitizers,
@@ -766,7 +769,8 @@ class LLMPayloadMixin:
             input_params_str = "未检测到明确的输入参数\n"
         
         output_points_str = format_sink_statements(analysis['output_points'])
-        expert_strategies = expert_knowledge.format_expert_strategies(analysis)
+        expert_strategies, self._expert_strategy_ids = (
+            expert_knowledge.format_expert_strategies(analysis, return_ids=True))
         
         # 格式化数据流
         data_flow_str = ""

@@ -13,6 +13,10 @@ Windows 使用 Docker Desktop 的 WSL2 后端及 Linux containers。
 ```bash
 # 宿主机：从下方 Releases 下载镜像包，然后导入
 docker load -i xss-env-linux-amd64.tar.gz
+python3 scripts/download_expert_model.py
+docker compose build lab
+docker compose up -d lab
+docker compose exec -T lab bash -lc 'cd /workspace/XSS && python3 scripts/build_expert_index.py'
 ./init.sh
 
 # 已进入容器 Bash，以下都是普通命令，可逐条执行、修改和调试
@@ -24,8 +28,7 @@ cd phpjoern
 ```
 
 已构建的镜像包及 SHA256 在 [Releases](https://github.com/EMT52/XSS-Detector-Based-on-LLM/releases/latest)。
-新机器下载并导入即可，无需自行编译或输入 GitHub 令牌。
-镜像也发布到 GHCR；具备相应下载权限时可使用 `./init.sh --pull`。
+新机器可下载并导入基础镜像，无需自行编译 PHP/Neo4j。专家知识检索的本地层需按上面命令安装 Python 依赖并构建索引；详细步骤见[专家知识检索使用](操作/专家知识检索使用.md)。镜像也发布到 GHCR；具备相应下载权限时可使用 `./init.sh --pull` 更新基础镜像并重建本地层。
 
 容器终端支持任意命令，不会在进入时自动跑实验。步骤 1～7 的逐条命令见
 [容器内手动实验](操作/手动实验.md)。再次进入只需 `./init.sh`；

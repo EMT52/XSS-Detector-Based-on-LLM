@@ -24,6 +24,9 @@ class LLMEnhancedTester(
 
 
 def _with_failed_response(result: Dict, llm_tester: Optional[LLMEnhancedTester]) -> Dict:
+    ids = getattr(llm_tester, '_expert_strategy_ids', [])
+    if ids:
+        result['expert_strategy_ids'] = list(ids)
     if not result.get("vulnerability_found"):
         result["failed_response"] = getattr(llm_tester, "_llm_response", None)
     return result

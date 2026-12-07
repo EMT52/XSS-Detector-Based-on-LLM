@@ -1,11 +1,14 @@
 services:
   lab:
-    image: ${XSS_IMAGE:-ghcr.io/emt52/xss-detector-based-on-llm:latest}
+    image: ${XSS_IMAGE:-xss-rag:local}
     platform: linux/amd64
     build:
       context: .
+      dockerfile: ${XSS_DOCKERFILE:-Dockerfile.rag}
       args:
         PHP_FLAVOR: ${PHP_FLAVOR:-standard}
+        PYPI_INDEX_URL: ${PYPI_INDEX_URL:-}
+        XSS_BASE_IMAGE: ${XSS_BASE_IMAGE:-ghcr.io/emt52/xss-detector-based-on-llm:latest}
     init: true
     shm_size: 1gb
     ports:
@@ -17,6 +20,13 @@ services:
       XSS_NEO4J_PASSWORD: ${XSS_NEO4J_PASSWORD:-1}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      XSS_EXPERT_ENABLED: ${XSS_EXPERT_ENABLED:-1}
+      XSS_EXPERT_TOP_K: ${XSS_EXPERT_TOP_K:-3}
+      XSS_EXPERT_MIN_CANDIDATES: ${XSS_EXPERT_MIN_CANDIDATES:-6}
+      XSS_EXPERT_MODEL: ${XSS_EXPERT_MODEL:-BAAI/bge-small-zh-v1.5}
+      XSS_EXPERT_KNOWLEDGE_DIR: ${XSS_EXPERT_KNOWLEDGE_DIR:-/workspace/XSS/llm-xss/PUT_fuzzer/knowledge}
+      XSS_EXPERT_INDEX_DIR: ${XSS_EXPERT_INDEX_DIR:-/workspace/XSS/llm-xss/PUT_fuzzer/knowledge/index}
+      XSS_EXPERT_MODEL_CACHE: /workspace/XSS/.docker-state/embeddings
     volumes:
       - .:/workspace/XSS
       - ./docker:/usr/local/lib/xss:ro

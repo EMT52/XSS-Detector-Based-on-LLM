@@ -8,7 +8,8 @@ if ! command -v docker >/dev/null 2>&1; then
     exit 1
 fi
 if [ "${1:-}" = '--pull' ]; then
-    docker compose pull lab
+    docker pull "${XSS_BASE_IMAGE:-ghcr.io/emt52/xss-detector-based-on-llm:latest}"
+    docker compose build lab
     shift
 fi
 docker compose up -d --no-build --wait --wait-timeout 180 lab

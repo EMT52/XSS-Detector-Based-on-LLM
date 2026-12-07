@@ -1,0 +1,133 @@
+[
+  {
+    "id": "XSS-KB-0004",
+    "summary": "服务端把密码重置令牌等路径参数经 EJS 的 <%- 原样插值输出到 HTML 中时，路径中的 URL 编码标签会在请求解析后成为可执行标记。适用于重置密码等由服务端渲染的页面；构造 payload 时先对闭合当前 HTML/脚本上下文的标签做 URL 编码，再放入路径段。",
+    "tags": [
+      "EJS",
+      "原样插值",
+      "HTML正文",
+      "<%-",
+      "路径参数",
+      "URL解码",
+      "密码重置页",
+      "HTML输出"
+    ],
+    "trigger_conditions": [
+      "token: <%- token %>,"
+    ],
+    "example_code": "/api/v1/db/auth/password/reset/asdsad%3C%2F%73%63%72%69%70%74%3E%3C%73%63%72%69%70%74%3E%61%6C%65%72%74%28%31%29%3C%2F%73%63%72%69%70%74%3E/",
+    "sources": [
+      "https://github.com/nocodb/nocodb/security/advisories/GHSA-wf6c-hrhf-86cw",
+      "https://cveawg.mitre.org/api/cve/CVE-2025-27506",
+      "https://github.com/nocodb/nocodb/blob/ba5a191/packages/nocodb/src/modules/auth/ui/auth/resetPassword.ts#L71"
+    ]
+  },
+  {
+    "id": "XSS-KB-0005",
+    "summary": "HTML 实体编码只处理属性中的特殊字符，不会禁止 href 等导航属性采用 javascript: 协议。适用于把可控链接参数先经 htmlentities() 再放入 href 的情况；payload 应直接测试脚本协议，并核对浏览器实际导航和用户交互前提。",
+    "tags": [
+      "PHP",
+      "htmlentities",
+      "href",
+      "javascript协议",
+      "HTML实体编码",
+      "href属性",
+      "URL协议校验",
+      "导航上下文"
+    ],
+    "trigger_conditions": [
+      "href=\"' . htmlentities(Config::get('project_issues'))"
+    ],
+    "example_code": "project_issues=javascript:alert(document.cookie)",
+    "sources": [
+      "https://github.com/librenms/librenms/security/advisories/GHSA-86rg-8hc8-v82p",
+      "https://cveawg.mitre.org/api/cve/CVE-2025-62365"
+    ]
+  },
+  {
+    "id": "XSS-KB-0020",
+    "summary": "请求 URL 或 OAuth 错误参数直接插入内联 script 元素时，单纯的 JavaScript 字符串序列化不能保证 HTML 解析边界安全。适用于 404 回显和 OAuth 回调错误页；payload 应针对 script 元素闭合及随后脚本执行测试，并考虑页面是否真的作为 HTML 解析。",
+    "tags": [
+      "请求URL",
+      "OAuth回调",
+      "error_description",
+      "404错误",
+      "内联script",
+      "HTML脚本上下文",
+      "缺少HTML转义"
+    ],
+    "trigger_conditions": [],
+    "example_code": "",
+    "sources": [
+      "https://cveawg.mitre.org/api/cve/CVE-2026-1721",
+      "https://github.com/cloudflare/agents/pull/841",
+      "https://cveawg.mitre.org/api/cve/CVE-2025-58765",
+      "https://github.com/webrecorder/wabac.js/security/advisories/GHSA-w765-jm6w-4hhj"
+    ]
+  },
+  {
+    "id": "XSS-KB-0022",
+    "summary": "404 页面把未找到的请求路径嵌入 body 的带引号 class 属性时，未做属性编码的引号可闭合 class 并追加 onload 等事件属性。适用于错误页复用请求路径作为 CSS 类名的情况；payload 应编码引号、事件属性和标签结束符放入不存在的路径。",
+    "tags": [
+      "404错误",
+      "请求路径",
+      "body标签",
+      "class属性",
+      "属性闭合",
+      "onload",
+      "URL编码"
+    ],
+    "trigger_conditions": [],
+    "example_code": "https://192.168.1.1/%22onload=alert(1);%3E",
+    "sources": [
+      "https://cveawg.mitre.org/api/cve/CVE-2025-53533",
+      "https://github.com/pi-hole/web/security/advisories/GHSA-w8f8-92rx-4f6w"
+    ]
+  },
+  {
+    "id": "XSS-KB-0024",
+    "summary": "调试错误页用 Blade 的 {!! !!} 原样渲染请求体或路由参数诊断文本时，即使展示在 pre/code 中，输入仍会被解析成 HTML。适用于已启用调试模式且请求触发 5xx 异常的分支；payload 应同时满足异常触发条件，并在查询参数或编码后的路由参数中携带脚本或事件标签，不能只测试正常响应。",
+    "tags": [
+      "Blade",
+      "{!! !!}",
+      "关闭自动转义",
+      "调试模式",
+      "5xx异常分支",
+      "pre/code",
+      "请求体",
+      "路由参数",
+      "HTML事件标签"
+    ],
+    "trigger_conditions": [
+      "{!! $exception->requestBody() ?: 'No body data' !!}",
+      "{!! $routeParametersContext !!}"
+    ],
+    "example_code": "http://localhost:8000/poc-url?payload=<script>alert(1)</script>",
+    "sources": [
+      "https://cveawg.mitre.org/api/cve/CVE-2024-13918",
+      "https://github.com/sbaresearch/advisories/tree/public/2024/SBA-ADV-20241209-01_Laravel_Reflected_XSS_via_Request_Parameter_in_Debug-Mode_Error_Page",
+      "https://cveawg.mitre.org/api/cve/CVE-2024-13919",
+      "https://github.com/sbaresearch/advisories/tree/public/2024/SBA-ADV-20241209-02_Laravel_Reflected_XSS_via_Route_Parameter_in_Debug-Mode_Error_Page"
+    ]
+  },
+  {
+    "id": "XSS-KB-0025",
+    "summary": "Base64 解码后的重定向目标直接生成 Location 响应头，且头处理只折叠双 CRLF 而接受双 LF 时，可用 LF 分隔响应头与 HTML 正文。适用于返回 302 的编码目标参数；payload 构造要同时适配浏览器对空 Location/特殊协议的处理，以及先发出的 Content-Encoding：正文需按 Deflate 编码并注入匹配的 Content-Length，避免尾随原响应造成解压失败。",
+    "tags": [
+      "Base64解码",
+      "Location响应头",
+      "LF/CRLF差异",
+      "HTTP响应拆分",
+      "302响应",
+      "Deflate",
+      "Content-Length",
+      "浏览器差异"
+    ],
+    "trigger_conditions": [],
+    "example_code": "<script>alert('XSS on ' + document.domain)</script>",
+    "sources": [
+      "https://cveawg.mitre.org/api/cve/CVE-2024-52875",
+      "https://karmainsecurity.com/hacking-kerio-control-via-cve-2024-52875"
+    ]
+  }
+]

@@ -119,6 +119,7 @@ if ($_POST['condition']) echo 'constant';
         self.assertEqual([point['input_references'] for point in points], [['GET:q'], []])
 
 
+@patch.dict('os.environ', {'XSS_EXPERT_ENABLED': '0'})
 class LLMPromptSinkTests(unittest.TestCase):
     def test_both_prompt_paths_include_the_complete_statement(self):
         with tempfile.TemporaryDirectory() as directory:

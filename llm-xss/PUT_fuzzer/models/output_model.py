@@ -89,6 +89,8 @@ def record_llm_result(results, test_put_path, llm_result, provider, error=None):
         "payloads_generated": generated,
         "payloads_tested": tested,
     }
+    if llm_data.get('expert_strategy_ids'):
+        details['expert_strategy_ids'] = list(llm_data['expert_strategy_ids'])
     if llm_error:
         details["error"] = llm_error
     failed_response = llm_data.get("failed_response")

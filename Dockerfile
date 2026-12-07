@@ -48,8 +48,10 @@ COPY --from=build /usr/local/bin/chromedriver/ /usr/local/bin/chromedriver/
 COPY --from=build /build/php-flavor /usr/local/share/xss/php-flavor
 COPY docker/requirements.lock /usr/local/share/xss/requirements.lock
 ARG XSS_OFFLINE_WHEELS=0
+ARG PYPI_INDEX_URL=
 RUN --mount=type=bind,source=docker/.wheel-cache,target=/tmp/xss-wheels \
     if [ "$XSS_OFFLINE_WHEELS" = 1 ]; then export PIP_NO_INDEX=1; fi \
+    && if [ -n "$PYPI_INDEX_URL" ]; then export PIP_INDEX_URL="$PYPI_INDEX_URL"; fi \
     && export PIP_FIND_LINKS=/tmp/xss-wheels \
     && python3 -m pip install --no-cache-dir pip==23.0.1 setuptools==65.5.0 wheel==0.45.1 \
     && python3 -m pip install --no-cache-dir -r /usr/local/share/xss/requirements.lock \

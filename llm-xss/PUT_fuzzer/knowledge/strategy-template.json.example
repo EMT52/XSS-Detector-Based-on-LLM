@@ -1,0 +1,18 @@
+[
+  {
+    "id": "XSS-KB-NEW",
+    "summary": "用完整句子写明机制、适用前提和需要核对的边界。",
+    "tags": ["PHP"],
+    "trigger_conditions": [],
+    "example_code": "",
+    "sources": ["https://example.org/source"],
+    "applicability": {
+      "soft_triggers": {
+        "functions": ["example_function"]
+      },
+      "hard_requirements": {
+        "functions": ["example_function"]
+      }
+    }
+  }
+]

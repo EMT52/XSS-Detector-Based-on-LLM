@@ -1,0 +1,10 @@
+# Lightweight local RAG layer on the project's published PHP 7 environment.
+ARG XSS_BASE_IMAGE=ghcr.io/emt52/xss-detector-based-on-llm:latest
+FROM ${XSS_BASE_IMAGE}
+ARG PYPI_INDEX_URL=
+USER root
+COPY docker/requirements.lock /usr/local/share/xss/requirements.lock
+RUN if [ -n "$PYPI_INDEX_URL" ]; then export PIP_INDEX_URL="$PYPI_INDEX_URL"; fi \
+    && python3 -m pip install --no-cache-dir -r /usr/local/share/xss/requirements.lock \
+    && python3 -m pip check \
+    && python3 -m pip freeze > /usr/local/share/xss/python-packages.txt

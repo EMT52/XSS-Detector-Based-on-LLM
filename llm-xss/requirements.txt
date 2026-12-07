@@ -18,7 +18,7 @@ Levenshtein~=0.18.1
 lxml~=4.8.0
 matplotlib~=3.5.1
 monotonic
-networkx~=2.6.3
+networkx>=3.0,<4
 numpy~=1.21.6
 outcome
 packaging
@@ -49,9 +49,12 @@ trio-websocket
 typing_extensions
 urllib3>=1.26.20,<2
 wsproto
-tqdm~=4.64.0
+tqdm>=4.66,<5
 bitarray~=2.4.1
 requests
 bs4
 scikit-learn
 esprima==4.0.1
+llama-index-core==0.14.25
+llama-index-embeddings-fastembed==0.7.0
+fastembed==0.9.1
