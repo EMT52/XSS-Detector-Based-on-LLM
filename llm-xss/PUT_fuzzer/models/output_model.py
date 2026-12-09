@@ -2,11 +2,8 @@ import os
 import json
 import copy
 import logging
-import shutil
 import tempfile
-from datetime import datetime, timezone
 from pathlib import Path
-from uuid import uuid4
 
 logger = logging.getLogger(__name__)
 
@@ -114,7 +111,7 @@ def record_llm_result(results, test_put_path, llm_result, provider, error=None):
     return found
 
 def save_output(results, output_file):
-    """Atomically save this run, archiving the previous file without merging it."""
+    """Atomically replace the result file with this run."""
     snapshot = copy.deepcopy(results)
     vulnerable = snapshot.setdefault("vulnerable_files", {})
     unconfirmed = snapshot.setdefault("safe_files", {})
@@ -154,14 +151,6 @@ def save_output(results, output_file):
             stream.write(payload + "\n")
             stream.flush()
             os.fsync(stream.fileno())
-
-        if output_path.exists():
-            history = output_path.parent / "history"
-            history.mkdir(exist_ok=True)
-            timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
-            archived = history / f"{output_path.stem}-{timestamp}-{uuid4().hex[:8]}.json"
-            shutil.copy2(output_path, archived)
-            print(f"[+] Previous results archived: {archived}")
 
         os.replace(temporary_path, output_path)
     finally:

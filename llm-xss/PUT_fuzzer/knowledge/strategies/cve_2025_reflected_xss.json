@@ -36,12 +36,14 @@
       "导航上下文"
     ],
     "trigger_conditions": [
-      "href=\"' . htmlentities(Config::get('project_issues'))"
+      "href=\"' . htmlentities(Config::get('project_issues'))",
+      "return '<h2>' . htmlentities($message) . ' Please <a href=\"' . htmlentities(Config::get('project_issues')) . '\">report this</a> to the ' . htmlentities(Config::get('project_name')) . ' developers.</h2>';"
     ],
     "example_code": "project_issues=javascript:alert(document.cookie)",
     "sources": [
       "https://github.com/librenms/librenms/security/advisories/GHSA-86rg-8hc8-v82p",
-      "https://cveawg.mitre.org/api/cve/CVE-2025-62365"
+      "https://cveawg.mitre.org/api/cve/CVE-2025-62365",
+      "https://github.com/librenms/librenms/blob/25.6.0/includes/functions.php#L444"
     ]
   },
   {
@@ -128,6 +130,65 @@
     "sources": [
       "https://cveawg.mitre.org/api/cve/CVE-2024-52875",
       "https://karmainsecurity.com/hacking-kerio-control-via-cve-2024-52875"
+    ]
+  },
+  {
+    "id": "XSS-KB-0029",
+    "summary": "PHP 将 $_SERVER['REQUEST_URI'] 原样写入 HTML 属性时，整个请求路径和查询串都可成为注入源，新增无业务意义的查询参数也可能破坏属性边界。适用于管理页表单或自引用链接；payload 方向是在查询串中嵌入引号和事件/脚本标签，并核对客户端是否原样发送危险字符。公告强调旧浏览器或不自动编码字符的浏览器；不能把所有现代浏览器都视为可触发。示例对应 Ebook Store，公告另要求同时安装 WP Super Cache。",
+    "tags": [
+      "PHP",
+      "REQUEST_URI",
+      "完整查询串回显",
+      "HTML属性",
+      "引号闭合",
+      "浏览器URL编码差异"
+    ],
+    "trigger_conditions": [],
+    "example_code": "https://example.com/wp-admin/options-general.php?page=ebook_options.php&cow=2\"><script>alert(5)</script>",
+    "sources": [
+      "https://cveawg.mitre.org/api/cve/CVE-2024-12595",
+      "https://wpscan.com/vulnerability/7a506438-3106-477f-816d-b9b116ec8555/",
+      "https://cveawg.mitre.org/api/cve/CVE-2024-10815",
+      "https://wpscan.com/vulnerability/309a445a-6261-4bd1-bac0-a78096d0c12b/",
+      "https://cveawg.mitre.org/api/cve/CVE-2025-8046",
+      "https://wpscan.com/vulnerability/14a53525-8c08-472d-bae4-b3f14368b802/",
+      "https://cveawg.mitre.org/api/cve/CVE-2025-8113",
+      "https://wpscan.com/vulnerability/752908b4-7d05-476f-8920-1d0e58fc2983/",
+      "https://cveawg.mitre.org/api/cve/CVE-2025-8280",
+      "https://wpscan.com/vulnerability/f8370026-6293-4814-961f-c254ee8e844d/",
+      "https://cveawg.mitre.org/api/cve/CVE-2025-9115",
+      "https://wpscan.com/vulnerability/67721fa5-4d4f-468b-aa77-c406e68fcf17/",
+      "https://cveawg.mitre.org/api/cve/CVE-2025-9116",
+      "https://wpscan.com/vulnerability/fe2eb926-96e8-419e-bf41-5531546e6590/"
+    ]
+  },
+  {
+    "id": "XSS-KB-0030",
+    "summary": "PHP 的 Referer 校验拒绝外站请求后，将 parse_url() 解析出的不可信 host 原样交给 Smarty 错误页时，安全拦截分支本身产生 HTML 注入。适用于动作不在白名单、来源主机不受信任且启用拒绝页面的路径；payload 方向是构造仍落入 host 分量的 HTML 标记，并进入拒绝而非正常页面。Referer 的浏览器可控性与投递前提须另行确认，不能将代理改包直接当成可点击攻击链接。",
+    "tags": [
+      "PHP",
+      "HTTP_REFERER",
+      "parse_url",
+      "来源白名单",
+      "拒绝分支",
+      "Smarty",
+      "HTML正文"
+    ],
+    "trigger_conditions": [
+      "$http_ref = parse_url($_SERVER['HTTP_REFERER']);",
+      "$ss->assign('host', $http_ref['host']);",
+      "$ss->display('include/MVC/View/tpls/xsrf.tpl');",
+      "<h3>{$host}</h3>"
+    ],
+    "example_code": "",
+    "sources": [
+      "https://cveawg.mitre.org/api/cve/CVE-2025-54783",
+      "https://github.com/SuiteCRM/SuiteCRM/security/advisories/GHSA-vqrj-gp9m-8c6r",
+      "https://cveawg.mitre.org/api/cve/CVE-2025-41384",
+      "https://www.incibe.es/en/incibe-cert/notices/aviso/reflected-cross-site-scripting-xss-suitecrm",
+      "https://github.com/SuiteCRM/SuiteCRM/blob/v7.14.6/include/MVC/SugarApplication.php#L569-L585",
+      "https://github.com/SuiteCRM/SuiteCRM/blob/v7.14.6/include/MVC/View/tpls/xsrf.tpl#L50",
+      "https://github.com/SuiteCRM/SuiteCRM/blob/v7.14.7/include/MVC/SugarApplication.php"
     ]
   }
 ]

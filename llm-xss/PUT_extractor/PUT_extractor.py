@@ -296,11 +296,8 @@ def run(target):
                 # 无法提取变量名，尝试用 sink_code 本身作为表达式输出
                 # 去掉末尾分号
                 sink_expr = sink_code.strip().rstrip(';').strip()
-                # 如果是赋值表达式，取右侧
-                if '=' in sink_expr and not sink_expr.startswith('$_'):
-                    parts = sink_expr.split('=', 1)
-                    if len(parts) == 2:
-                        sink_expr = parts[1].strip()
+                # Assignment targets were handled above. A comparison such as
+                # `==` is an expression too; splitting it at `=` corrupts PHP.
                 path_code += f"echo({sink_expr});\n"
                 logger.info(f"  [DEBUG] Added echo for non-output sink (expr): echo({sink_expr})")
         

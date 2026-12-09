@@ -173,12 +173,12 @@ VS Code 可以通过 WSL 扩展打开这个目录。然后执行上面的 Compos
 ## API Key 与 Neo4j 凭据
 
 不要把真实密钥写入文档、Dockerfile、构建参数或 GitHub 仓库。
-在本机 `.env` 设置 `DEEPSEEK_API_KEY`，该文件已忽略；更新环境变量后重建容器：
+在本机 `.env` 设置 `XSS_LLM_PROVIDER`、`XSS_LLM_MODEL` 和对应的 `供应商大写_API_KEY`（`local` 无需 Key；`ernie` 还需要 `ERNIE_SECRET_KEY`），该文件已忽略；更新环境变量后重建容器：
 
 ```bash
 docker compose up -d --force-recreate
-docker compose exec --user xss lab xss fuzz --output output/php-app.json \
-  --enable_llm --llm_provider deepseek --llm_model "你实际使用的模型名称"
+docker compose exec --user xss lab bash -lc \
+  'xss fuzz --output output/php-app.json --enable_llm --llm_provider "${XSS_LLM_PROVIDER:?请先设置 XSS_LLM_PROVIDER}" --llm_model "${XSS_LLM_MODEL:?请先设置 XSS_LLM_MODEL}" --llm_api_base "${XSS_LLM_API_BASE:-}"'
 ```
 
 Fuzzer 已支持从环境变量读取 Key，因此无需把 Key 写进命令行。

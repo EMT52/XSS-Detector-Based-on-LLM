@@ -1,6 +1,6 @@
 # 本地专家知识库
 
-`strategies/` 保存 JSON 数组；目前有 3 个原始文件、25 条条目，来自用户的 CVE 知识目录。每条记录的 `id` 是唯一检索单元。原有条目的适用规则保存在 `applicability.json`，不修改原始 JSON。新增条目可把 `applicability` 放在同一个 JSON 文件中，参照 `strategy-template.json.example`；同一 ID 只能采用一种规则存放方式。
+`strategies/` 保存 JSON 数组；目前有 3 个原始文件、75 条条目，来自用户的 D 盘 CVE 知识目录。每条记录的 `id` 是唯一检索单元。75 条策略的适用规则均保存在 `applicability.json`，不修改原始 JSON；其中 XSS-KB-0029 至 XSS-KB-0078 是本次新增的 50 条策略。以后新增条目也可把 `applicability` 放在同一个 JSON 文件中，参照 `strategy-template.json.example`；同一 ID 只能采用一种规则存放方式。
 
 `soft_triggers` 中，某类的任一值命中即视为该类命中；所有非空类别命中进入严格候选，仅部分命中进入部分候选。`hard_requirements` 必须满足：`functions` 和 `all_terms` 各自列出的值全部出现，`terms`、`technologies`、`contexts` 各自至少命中一个。静态分支没有已确认运行时上下文，不能满足具体 `contexts` 硬条件。候选不足时只扩大软条件，永不放宽硬条件。
 

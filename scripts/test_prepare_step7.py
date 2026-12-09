@@ -19,6 +19,53 @@ spec.loader.exec_module(prepare)
 
 
 class PreparationRegression(unittest.TestCase):
+    def test_custom_runs_directory_keeps_batch_artifacts_together(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()), \
+                patch.object(prepare, 'ROOT', Path(directory)), \
+                patch.object(prepare.os, 'geteuid', return_value=1000), \
+                patch.object(prepare, 'prepare', side_effect=lambda args, run, manifest:
+                             manifest.update(status='prepared', put_count=1) or 0), \
+                patch('sys.argv', ['prepare_step7.py', '--runs-dir',
+                                   str(Path(directory) / 'llm-xss/results/preparation'),
+                                   '--skip-deploy', '--no-publish']):
+            self.assertEqual(prepare.main(), 0)
+            manifests = list((Path(directory) / 'llm-xss/results/preparation').glob('*/manifest.json'))
+            self.assertEqual(len(manifests), 1)
+            self.assertTrue((Path(directory) / 'runs/preparation/.lock').is_file())
+
+    def test_default_preparation_retains_latest_manifest(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()), \
+                patch.object(prepare, 'ROOT', Path(directory)), \
+                patch.object(prepare.os, 'geteuid', return_value=1000), \
+                patch.object(prepare, 'prepare', return_value=3), \
+                patch('sys.argv', ['prepare_step7.sh']):
+            runs = Path(directory) / 'runs/preparation'
+            old = runs / '20260101-000000-000000'
+            old.mkdir(parents=True)
+            (old / 'manifest.json').write_text('{}')
+            (runs / 'user-files').mkdir()
+            self.assertEqual(prepare.main(), 3)
+            self.assertFalse(old.exists())
+            self.assertTrue((runs / 'user-files').is_dir())
+            self.assertEqual(len(list(runs.glob('*/manifest.json'))), 1)
+
+    def test_put_command_has_no_timeout_and_reports_every_minute(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()) as output, \
+                patch.object(prepare.subprocess, 'Popen') as popen, \
+                patch.object(prepare.time, 'monotonic',
+                             side_effect=[0, 59, 60, 119, 120, 1801, 1802, 1803]), \
+                patch.object(prepare.time, 'sleep'):
+            popen.return_value.poll.side_effect = [None] * 6 + [0]
+            log = Path(directory) / '06-extractor.log'
+            self.assertEqual(prepare.command(['extract'], directory, log, {}, None,
+                                             progress_interval=60,
+                                             progress=lambda: '已完成 1/2 个 PUT'), '')
+
+        self.assertEqual(output.getvalue().count('已完成 1/2 个 PUT'), 3)
+        self.assertIn('已用时 60 秒，已完成 1/2 个 PUT', output.getvalue())
+        self.assertIn('已用时 120 秒，已完成 1/2 个 PUT', output.getvalue())
+        self.assertNotIn('已用时 59 秒', output.getvalue())
+
     def test_notification_requires_successful_full_preparation(self):
         def extract(args, run, manifest):
             manifest.update(status='prepared', put_count=1)

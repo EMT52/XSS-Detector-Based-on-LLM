@@ -106,14 +106,7 @@ cd PUT_fuzzer
 python PUT_fuzzer.py
 ```
 
-The results will be output to `PUT_fuzzer/output/results.json`. This file contains
-only the current run. Before replacement, the previous file is archived under
-`PUT_fuzzer/output/history/`; results and durations are not merged across runs.
-Saving uses an atomic replacement so an interrupted write does not truncate the
-previous results.
-
-Use `--output output/php-app.json` to choose a separate output file for a project
-or concurrent run. Concurrent processes should use different output paths.
+The current report is saved to `PUT_fuzzer/output/php-app.json`. Each completed write atomically replaces the previous report.
 
 Each PUT starts with `note`, followed by `payload` for confirmed findings, then
 `test_count` for the combined stage count. Findings use `Vulnerability found by

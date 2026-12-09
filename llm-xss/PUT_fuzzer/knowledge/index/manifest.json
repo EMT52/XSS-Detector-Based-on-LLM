@@ -1,9 +1,9 @@
 {
   "format": 2,
-  "source_sha256": "27941977cdad13a3dd5fb4df745bb275d47775cedd13869509a1bdcbd18a07ad",
+  "source_sha256": "16d20b563d74bef22868f0930633622919ffee4b89d5c9b167bd4f5b56d3fd55",
   "model": "BAAI/bge-small-zh-v1.5",
   "model_revision": "46fbe35fd4374a00fee7de77dfddaeb6dd6a2c59",
   "llama_index_core": "0.14.25",
   "fastembed": "0.9.1",
-  "record_count": 25
+  "record_count": 75
 }

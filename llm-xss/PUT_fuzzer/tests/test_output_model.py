@@ -26,29 +26,26 @@ class SaveOutputTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
-        self.output = Path(self.directory.name) / "output" / "results.json"
+        self.output = Path(self.directory.name) / "output" / "php-app.json"
 
     def save(self, results):
         with redirect_stdout(StringIO()):
             output_model.save_output(results, self.output)
 
-    def test_next_run_replaces_records_and_duration_and_archives_previous(self):
+    def test_next_run_replaces_records_and_duration_without_archiving(self):
         first = run_results(vulnerable={"old-app/1": {"method": "standard"}}, duration=15)
         second = run_results(safe={"new-app/2": {
             "note": "No vulnerability found", "test_count": 2,
             "standard_result": {"test_count": 2},
         }}, duration=2)
         self.save(first)
-        first_bytes = self.output.read_bytes()
         self.save(second)
         self.assertEqual(json.loads(self.output.read_text()), {
             "report": "This run detected vulnerabilities in 0 PUT files: "
                       "0 through standard testing and 0 through LLM testing.",
             **second,
         })
-        history = list((self.output.parent / "history").glob("*.json"))
-        self.assertEqual(len(history), 1)
-        self.assertEqual(history[0].read_bytes(), first_bytes)
+        self.assertEqual(list(self.output.parent.iterdir()), [self.output])
 
     def test_retested_path_can_change_classification_in_either_direction(self):
         finding = run_results(vulnerable={"app/1": {
@@ -98,7 +95,7 @@ class SaveOutputTests(unittest.TestCase):
         self.assertEqual(saved["cant_parse_files"], ["app/3"])
         self.assertEqual(results, original)
 
-    def test_corrupt_old_json_is_archived_without_blocking_new_run(self):
+    def test_corrupt_old_json_is_replaced(self):
         self.output.parent.mkdir()
         old = b'{"interrupted":'
         self.output.write_bytes(old)
@@ -112,8 +109,7 @@ class SaveOutputTests(unittest.TestCase):
                       "0 through standard testing and 0 through LLM testing.",
             **expected,
         })
-        archived = next((self.output.parent / "history").glob("*.json"))
-        self.assertEqual(archived.read_bytes(), old)
+        self.assertEqual(list(self.output.parent.iterdir()), [self.output])
 
     def test_failed_replace_keeps_previous_json_and_cleans_temporary_file(self):
         self.save(run_results(duration=8))

@@ -383,7 +383,9 @@ class LLMPayloadMixin:
     
     def _call_qwen_api(self, prompt: str) -> str:
         """调用通义千问API"""
-        url = self.api_base or "https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation"
+        base = self.api_base or "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        base = base.rstrip('/')
+        url = base if base.endswith('/chat/completions') else base + '/chat/completions'
         
         headers = {
             "Authorization": f"Bearer {self.api_key}",
@@ -392,31 +394,24 @@ class LLMPayloadMixin:
         
         data = {
             "model": self.model,
-            "input": {
-                "messages": [
-                    {"role": "system", "content": "你是一个XSS安全测试专家，擅长分析PHP代码并生成绕过净化器的payload。"},
-                    {"role": "user", "content": prompt}
-                ]
-            },
-            "parameters": {
-                "temperature": 0.7,
-                "max_tokens": self.max_output_tokens
-            }
+            "messages": [
+                {"role": "system", "content": "你是一个XSS安全测试专家，擅长分析PHP代码并生成绕过净化器的payload。"},
+                {"role": "user", "content": prompt}
+            ],
+            "temperature": 0.7,
+            "max_completion_tokens": self.max_output_tokens,
         }
+        if self.model.lower() == 'qwen4-max':
+            data['enable_thinking'] = False
         
         try:
             response = requests.post(url, headers=headers, json=data, timeout=60)
             result = self._read_llm_response(response)
             
-            # 通义千问的响应格式: result['output']['text']
-            if 'output' in result and 'text' in result['output']:
-                return result['output']['text']
-            # 备用格式: result['output']['choices'][0]['message']['content']
-            elif 'output' in result and 'choices' in result['output']:
-                return result['output']['choices'][0]['message']['content']
-            else:
-                logger.error(f"Unexpected Qwen API response format: {result}")
-                raise ValueError(f"Unexpected response format: {result.keys()}")
+            content = result['choices'][0]['message']['content']
+            if not isinstance(content, str) or not content.strip():
+                raise ValueError('LLM response content is empty')
+            return content
                 
         except Exception as e:
             logger.error(f"Qwen API call failed: {e}")

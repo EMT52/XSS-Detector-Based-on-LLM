@@ -1,27 +1,1113 @@
 {
-  "XSS-KB-0001": {"soft_triggers": {"functions": ["esc_url_raw", "urldecode"], "terms": ["href"]}, "hard_requirements": {"functions": ["esc_url_raw", "urldecode"]}},
-  "XSS-KB-0002": {"soft_triggers": {"terms": ["404", "send"]}, "hard_requirements": {"technologies": ["node"]}},
-  "XSS-KB-0003": {"soft_triggers": {"terms": ["redirectto", "window.location"]}, "hard_requirements": {"technologies": ["client_router"]}},
-  "XSS-KB-0004": {"soft_triggers": {"terms": ["<%-", "token"]}, "hard_requirements": {"technologies": ["ejs"]}},
-  "XSS-KB-0005": {"soft_triggers": {"functions": ["htmlentities"], "terms": ["href"]}, "hard_requirements": {"functions": ["htmlentities"], "terms": ["href"]}},
-  "XSS-KB-0006": {"soft_triggers": {"terms": ["raw", "message"]}, "hard_requirements": {"technologies": ["twig"]}},
-  "XSS-KB-0007": {"soft_triggers": {"terms": ["svg", "animate"]}, "hard_requirements": {"technologies": ["svg"], "terms": ["animate"]}},
-  "XSS-KB-0008": {"soft_triggers": {"terms": ["javascript:", "trimspace"]}, "hard_requirements": {"technologies": ["go"], "terms": ["trimspace"]}},
-  "XSS-KB-0009": {"soft_triggers": {"functions": ["htmlspecialchars", "str_replace"], "terms": ["["]}, "hard_requirements": {"functions": ["htmlspecialchars", "str_replace"]}},
-  "XSS-KB-0010": {"soft_triggers": {"functions": ["json_encode"], "terms": ["innerhtml"]}, "hard_requirements": {"functions": ["json_encode"], "terms": ["innerhtml"]}},
-  "XSS-KB-0011": {"soft_triggers": {"functions": ["count"], "terms": ["search", "query", "category_products"]}, "hard_requirements": {"functions": ["count"], "terms": ["search", "query", "category_products"]}},
-  "XSS-KB-0012": {"soft_triggers": {"functions": ["strip_tags", "urldecode"]}, "hard_requirements": {"functions": ["strip_tags", "urldecode"]}},
-  "XSS-KB-0013": {"soft_triggers": {"terms": ["markdown", "info-string", "class"]}, "hard_requirements": {"technologies": ["markdown"]}},
-  "XSS-KB-0015": {"soft_triggers": {"terms": ["authorization", "cookie", "<script"]}, "hard_requirements": {"terms": ["$_cookie", "http_authorization"]}},
-  "XSS-KB-0016": {"soft_triggers": {"terms": ["href", "class", "value="], "contexts": ["attribute"]}, "hard_requirements": {"terms": ["href", "value="]}},
-  "XSS-KB-0017": {"soft_triggers": {"functions": ["parse_str", "build_query"]}, "hard_requirements": {"functions": ["parse_str", "build_query"]}},
-  "XSS-KB-0018": {"soft_triggers": {"functions": ["hash_hmac", "json_decode"], "terms": ["=="]}, "hard_requirements": {"functions": ["hash_hmac", "json_decode"], "terms": ["=="]}},
-  "XSS-KB-0019": {"soft_triggers": {"functions": ["sanitize_text_field", "base64_decode"]}, "hard_requirements": {"functions": ["sanitize_text_field", "base64_decode"]}},
-  "XSS-KB-0020": {"soft_triggers": {"terms": ["<script", "error_description", "404"]}, "hard_requirements": {"terms": ["error_description", "404"], "all_terms": ["<script"]}},
-  "XSS-KB-0022": {"soft_triggers": {"terms": ["404", "class"]}, "hard_requirements": {"all_terms": ["404", "class"]}},
-  "XSS-KB-0024": {"soft_triggers": {"terms": ["{!!", "requestbody"]}, "hard_requirements": {"technologies": ["blade"]}},
-  "XSS-KB-0025": {"soft_triggers": {"functions": ["header", "base64_decode"], "terms": ["location:"]}, "hard_requirements": {"functions": ["header"], "terms": ["location:"]}},
-  "XSS-KB-0026": {"soft_triggers": {"terms": ["dangerouslysetinnerhtml"]}, "hard_requirements": {"technologies": ["react"]}},
-  "XSS-KB-0027": {"soft_triggers": {"terms": ["innerhtml", "filename"]}, "hard_requirements": {"all_terms": ["innerhtml", "filename"]}},
-  "XSS-KB-0028": {"soft_triggers": {"terms": ["innerhtml", "error_description"]}, "hard_requirements": {"all_terms": ["innerhtml", "error_description"]}}
+  "XSS-KB-0001": {
+    "soft_triggers": {
+      "functions": [
+        "esc_url_raw",
+        "urldecode"
+      ],
+      "terms": [
+        "href"
+      ]
+    },
+    "hard_requirements": {
+      "functions": [
+        "esc_url_raw",
+        "urldecode"
+      ]
+    }
+  },
+  "XSS-KB-0002": {
+    "soft_triggers": {
+      "terms": [
+        "404",
+        "send"
+      ]
+    },
+    "hard_requirements": {
+      "technologies": [
+        "node"
+      ]
+    }
+  },
+  "XSS-KB-0003": {
+    "soft_triggers": {
+      "terms": [
+        "redirectto",
+        "window.location"
+      ]
+    },
+    "hard_requirements": {
+      "technologies": [
+        "client_router"
+      ]
+    }
+  },
+  "XSS-KB-0004": {
+    "soft_triggers": {
+      "terms": [
+        "<%-",
+        "token"
+      ]
+    },
+    "hard_requirements": {
+      "technologies": [
+        "ejs"
+      ]
+    }
+  },
+  "XSS-KB-0005": {
+    "soft_triggers": {
+      "functions": [
+        "htmlentities"
+      ],
+      "terms": [
+        "href"
+      ]
+    },
+    "hard_requirements": {
+      "functions": [
+        "htmlentities"
+      ],
+      "terms": [
+        "href"
+      ]
+    }
+  },
+  "XSS-KB-0006": {
+    "soft_triggers": {
+      "terms": [
+        "raw",
+        "message"
+      ]
+    },
+    "hard_requirements": {
+      "technologies": [
+        "twig"
+      ]
+    }
+  },
+  "XSS-KB-0007": {
+    "soft_triggers": {
+      "terms": [
+        "svg",
+        "animate"
+      ]
+    },
+    "hard_requirements": {
+      "technologies": [
+        "svg"
+      ],
+      "terms": [
+        "animate"
+      ]
+    }
+  },
+  "XSS-KB-0008": {
+    "soft_triggers": {
+      "terms": [
+        "javascript:",
+        "trimspace"
+      ]
+    },
+    "hard_requirements": {
+      "technologies": [
+        "go"
+      ],
+      "terms": [
+        "trimspace"
+      ]
+    }
+  },
+  "XSS-KB-0009": {
+    "soft_triggers": {
+      "functions": [
+        "htmlspecialchars",
+        "str_replace"
+      ],
+      "terms": [
+        "["
+      ]
+    },
+    "hard_requirements": {
+      "functions": [
+        "htmlspecialchars",
+        "str_replace"
+      ]
+    }
+  },
+  "XSS-KB-0010": {
+    "soft_triggers": {
+      "functions": [
+        "json_encode"
+      ],
+      "terms": [
+        "innerhtml"
+      ]
+    },
+    "hard_requirements": {
+      "functions": [
+        "json_encode"
+      ],
+      "terms": [
+        "innerhtml"
+      ]
+    }
+  },
+  "XSS-KB-0011": {
+    "soft_triggers": {
+      "functions": [
+        "count"
+      ],
+      "terms": [
+        "search",
+        "query",
+        "category_products"
+      ]
+    },
+    "hard_requirements": {
+      "functions": [
+        "count"
+      ],
+      "terms": [
+        "search",
+        "query",
+        "category_products"
+      ]
+    }
+  },
+  "XSS-KB-0012": {
+    "soft_triggers": {
+      "functions": [
+        "strip_tags",
+        "urldecode"
+      ]
+    },
+    "hard_requirements": {
+      "functions": [
+        "strip_tags",
+        "urldecode"
+      ]
+    }
+  },
+  "XSS-KB-0013": {
+    "soft_triggers": {
+      "terms": [
+        "markdown",
+        "info-string",
+        "class"
+      ]
+    },
+    "hard_requirements": {
+      "technologies": [
+        "markdown"
+      ]
+    }
+  },
+  "XSS-KB-0015": {
+    "soft_triggers": {
+      "terms": [
+        "authorization",
+        "cookie",
+        "<script"
+      ]
+    },
+    "hard_requirements": {
+      "terms": [
+        "$_cookie",
+        "http_authorization"
+      ]
+    }
+  },
+  "XSS-KB-0016": {
+    "soft_triggers": {
+      "terms": [
+        "href",
+        "class",
+        "value="
+      ],
+      "contexts": [
+        "attribute"
+      ]
+    },
+    "hard_requirements": {
+      "terms": [
+        "href",
+        "value="
+      ]
+    }
+  },
+  "XSS-KB-0017": {
+    "soft_triggers": {
+      "functions": [
+        "parse_str",
+        "build_query"
+      ]
+    },
+    "hard_requirements": {
+      "functions": [
+        "parse_str",
+        "build_query"
+      ]
+    }
+  },
+  "XSS-KB-0018": {
+    "soft_triggers": {
+      "functions": [
+        "hash_hmac",
+        "json_decode"
+      ],
+      "terms": [
+        "=="
+      ]
+    },
+    "hard_requirements": {
+      "functions": [
+        "hash_hmac",
+        "json_decode"
+      ],
+      "terms": [
+        "=="
+      ]
+    }
+  },
+  "XSS-KB-0019": {
+    "soft_triggers": {
+      "functions": [
+        "sanitize_text_field",
+        "base64_decode"
+      ]
+    },
+    "hard_requirements": {
+      "functions": [
+        "sanitize_text_field",
+        "base64_decode"
+      ]
+    }
+  },
+  "XSS-KB-0020": {
+    "soft_triggers": {
+      "terms": [
+        "<script",
+        "error_description",
+        "404"
+      ]
+    },
+    "hard_requirements": {
+      "terms": [
+        "error_description",
+        "404"
+      ],
+      "all_terms": [
+        "<script"
+      ]
+    }
+  },
+  "XSS-KB-0022": {
+    "soft_triggers": {
+      "terms": [
+        "404",
+        "class"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "404",
+        "class"
+      ]
+    }
+  },
+  "XSS-KB-0024": {
+    "soft_triggers": {
+      "terms": [
+        "{!!",
+        "requestbody"
+      ]
+    },
+    "hard_requirements": {
+      "technologies": [
+        "blade"
+      ]
+    }
+  },
+  "XSS-KB-0025": {
+    "soft_triggers": {
+      "functions": [
+        "header",
+        "base64_decode"
+      ],
+      "terms": [
+        "location:"
+      ]
+    },
+    "hard_requirements": {
+      "functions": [
+        "header"
+      ],
+      "terms": [
+        "location:"
+      ]
+    }
+  },
+  "XSS-KB-0026": {
+    "soft_triggers": {
+      "terms": [
+        "dangerouslysetinnerhtml"
+      ]
+    },
+    "hard_requirements": {
+      "technologies": [
+        "react"
+      ]
+    }
+  },
+  "XSS-KB-0027": {
+    "soft_triggers": {
+      "terms": [
+        "innerhtml",
+        "filename"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "innerhtml",
+        "filename"
+      ]
+    }
+  },
+  "XSS-KB-0028": {
+    "soft_triggers": {
+      "terms": [
+        "innerhtml",
+        "error_description"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "innerhtml",
+        "error_description"
+      ]
+    }
+  },
+  "XSS-KB-0029": {
+    "soft_triggers": {
+      "terms": [
+        "request_uri"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "request_uri"
+      ]
+    }
+  },
+  "XSS-KB-0030": {
+    "soft_triggers": {
+      "terms": [
+        "http_referer",
+        "parse_url"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "http_referer",
+        "parse_url"
+      ]
+    }
+  },
+  "XSS-KB-0031": {
+    "soft_triggers": {
+      "terms": [
+        "images",
+        "href"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "images",
+        "href"
+      ]
+    }
+  },
+  "XSS-KB-0032": {
+    "soft_triggers": {
+      "terms": [
+        "raiseerror",
+        "displayerror"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "raiseerror",
+        "displayerror"
+      ]
+    }
+  },
+  "XSS-KB-0033": {
+    "soft_triggers": {
+      "terms": [
+        "base64_decode",
+        "json_decode"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "base64_decode",
+        "json_decode"
+      ]
+    }
+  },
+  "XSS-KB-0034": {
+    "soft_triggers": {
+      "terms": [
+        "strip_tags",
+        "href"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "strip_tags",
+        "href"
+      ]
+    }
+  },
+  "XSS-KB-0035": {
+    "soft_triggers": {
+      "terms": [
+        "href",
+        "search",
+        "page"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "href",
+        "search",
+        "page"
+      ]
+    }
+  },
+  "XSS-KB-0036": {
+    "soft_triggers": {
+      "terms": [
+        "unlockpassword"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "unlockpassword"
+      ]
+    }
+  },
+  "XSS-KB-0037": {
+    "soft_triggers": {
+      "terms": [
+        "echo",
+        "not found",
+        "not_found",
+        "sprintf"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "echo"
+      ],
+      "terms": [
+        "not found",
+        "not_found",
+        "sprintf"
+      ]
+    }
+  },
+  "XSS-KB-0038": {
+    "soft_triggers": {
+      "terms": [
+        "footerscripts"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "footerscripts"
+      ]
+    }
+  },
+  "XSS-KB-0039": {
+    "soft_triggers": {
+      "terms": [
+        "json_encode",
+        "<!--",
+        "text/html"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "json_encode"
+      ],
+      "terms": [
+        "<!--",
+        "text/html"
+      ]
+    }
+  },
+  "XSS-KB-0040": {
+    "soft_triggers": {
+      "terms": [
+        "http_build_query",
+        "array_merge"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "http_build_query",
+        "array_merge"
+      ]
+    }
+  },
+  "XSS-KB-0041": {
+    "soft_triggers": {
+      "terms": [
+        "get_current_url",
+        "str_replace"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "get_current_url",
+        "str_replace"
+      ]
+    }
+  },
+  "XSS-KB-0042": {
+    "soft_triggers": {
+      "terms": [
+        "$_cookie",
+        "echo"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "$_cookie",
+        "echo"
+      ]
+    }
+  },
+  "XSS-KB-0043": {
+    "soft_triggers": {
+      "terms": [
+        "php_self"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "php_self"
+      ]
+    }
+  },
+  "XSS-KB-0044": {
+    "soft_triggers": {
+      "terms": [
+        "$_",
+        "onmouseover",
+        "onchange",
+        "<script"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "$_"
+      ],
+      "terms": [
+        "onmouseover",
+        "onchange",
+        "<script"
+      ]
+    }
+  },
+  "XSS-KB-0045": {
+    "soft_triggers": {
+      "terms": [
+        "var lat",
+        "var lng"
+      ]
+    },
+    "hard_requirements": {
+      "terms": [
+        "var lat",
+        "var lng"
+      ]
+    }
+  },
+  "XSS-KB-0046": {
+    "soft_triggers": {
+      "terms": [
+        "do_shortcode",
+        "stripslashes"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "do_shortcode",
+        "stripslashes"
+      ]
+    }
+  },
+  "XSS-KB-0047": {
+    "soft_triggers": {
+      "terms": [
+        "<title",
+        "currentpath"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "<title",
+        "currentpath"
+      ]
+    }
+  },
+  "XSS-KB-0048": {
+    "soft_triggers": {
+      "terms": [
+        "onclick",
+        "h("
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "onclick",
+        "h("
+      ]
+    }
+  },
+  "XSS-KB-0049": {
+    "soft_triggers": {
+      "terms": [
+        "esc_attr",
+        "js_args"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "esc_attr",
+        "js_args"
+      ]
+    }
+  },
+  "XSS-KB-0050": {
+    "soft_triggers": {
+      "terms": [
+        "search",
+        "href",
+        "pagetoken",
+        "script"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "search",
+        "href"
+      ],
+      "terms": [
+        "pagetoken",
+        "script"
+      ]
+    }
+  },
+  "XSS-KB-0051": {
+    "soft_triggers": {
+      "terms": [
+        "addslashes",
+        "value="
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "addslashes",
+        "value="
+      ]
+    }
+  },
+  "XSS-KB-0052": {
+    "soft_triggers": {
+      "terms": [
+        "getmessage",
+        "saml",
+        "handlessorequest"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "getmessage"
+      ],
+      "terms": [
+        "saml",
+        "handlessorequest"
+      ]
+    }
+  },
+  "XSS-KB-0053": {
+    "soft_triggers": {
+      "terms": [
+        "textarea",
+        "printf"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "textarea",
+        "printf"
+      ]
+    }
+  },
+  "XSS-KB-0054": {
+    "soft_triggers": {
+      "terms": [
+        "#!trpst#",
+        "#!trpen#"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "#!trpst#",
+        "#!trpen#"
+      ]
+    }
+  },
+  "XSS-KB-0055": {
+    "soft_triggers": {
+      "terms": [
+        "base64_decode",
+        "json_decode",
+        "!="
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "base64_decode",
+        "json_decode",
+        "!="
+      ]
+    }
+  },
+  "XSS-KB-0056": {
+    "soft_triggers": {
+      "terms": [
+        "urldecode",
+        "strip_tags"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "urldecode",
+        "strip_tags"
+      ]
+    }
+  },
+  "XSS-KB-0057": {
+    "soft_triggers": {
+      "terms": [
+        "wp_kses",
+        "output_grouped"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "wp_kses",
+        "output_grouped"
+      ]
+    }
+  },
+  "XSS-KB-0058": {
+    "soft_triggers": {
+      "terms": [
+        "urldecode",
+        "stripslashes",
+        "value="
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "urldecode",
+        "stripslashes",
+        "value="
+      ]
+    }
+  },
+  "XSS-KB-0059": {
+    "soft_triggers": {
+      "terms": [
+        "$_get",
+        "value="
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "$_get",
+        "value="
+      ]
+    }
+  },
+  "XSS-KB-0060": {
+    "soft_triggers": {
+      "terms": [
+        "canceluri"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "canceluri"
+      ]
+    }
+  },
+  "XSS-KB-0061": {
+    "soft_triggers": {
+      "terms": [
+        "getrefferororigin",
+        "http_referer",
+        "http_origin"
+      ]
+    },
+    "hard_requirements": {
+      "terms": [
+        "getrefferororigin",
+        "http_referer",
+        "http_origin"
+      ]
+    }
+  },
+  "XSS-KB-0062": {
+    "soft_triggers": {
+      "terms": [
+        "json_encode",
+        "<script"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "json_encode",
+        "<script"
+      ]
+    }
+  },
+  "XSS-KB-0063": {
+    "soft_triggers": {
+      "terms": [
+        "print_r",
+        "<pre"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "print_r",
+        "<pre"
+      ]
+    }
+  },
+  "XSS-KB-0064": {
+    "soft_triggers": {
+      "terms": [
+        "addhtml",
+        "debug"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "addhtml",
+        "debug"
+      ]
+    }
+  },
+  "XSS-KB-0065": {
+    "soft_triggers": {
+      "terms": [
+        "errorbox",
+        "cursor"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "errorbox",
+        "cursor"
+      ]
+    }
+  },
+  "XSS-KB-0066": {
+    "soft_triggers": {
+      "terms": [
+        "base64_decode",
+        "sanitize_text_field"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "base64_decode",
+        "sanitize_text_field"
+      ]
+    }
+  },
+  "XSS-KB-0067": {
+    "soft_triggers": {
+      "terms": [
+        "parse_str",
+        "referrer"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "parse_str",
+        "referrer"
+      ]
+    }
+  },
+  "XSS-KB-0068": {
+    "soft_triggers": {
+      "terms": [
+        "parse_str",
+        "request_uri"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "parse_str",
+        "request_uri"
+      ]
+    }
+  },
+  "XSS-KB-0069": {
+    "soft_triggers": {
+      "terms": [
+        "urldecode",
+        "href",
+        "value=",
+        "data-"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "urldecode"
+      ],
+      "terms": [
+        "href",
+        "value=",
+        "data-"
+      ]
+    }
+  },
+  "XSS-KB-0070": {
+    "soft_triggers": {
+      "terms": [
+        "parse_str",
+        "other"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "parse_str",
+        "other"
+      ]
+    }
+  },
+  "XSS-KB-0071": {
+    "soft_triggers": {
+      "terms": [
+        "<option",
+        "value="
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "<option",
+        "value="
+      ]
+    }
+  },
+  "XSS-KB-0072": {
+    "soft_triggers": {
+      "terms": [
+        "sanitize_text_field",
+        "wp_kses"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "sanitize_text_field",
+        "wp_kses"
+      ]
+    }
+  },
+  "XSS-KB-0073": {
+    "soft_triggers": {
+      "terms": [
+        "xajax"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "xajax"
+      ]
+    }
+  },
+  "XSS-KB-0074": {
+    "soft_triggers": {
+      "terms": [
+        "fromquery",
+        "component_id"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "fromquery",
+        "component_id"
+      ]
+    }
+  },
+  "XSS-KB-0075": {
+    "soft_triggers": {
+      "terms": [
+        "searcheleno"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "searcheleno"
+      ]
+    }
+  },
+  "XSS-KB-0076": {
+    "soft_triggers": {
+      "terms": [
+        "script_name",
+        "base href"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "script_name",
+        "base href"
+      ]
+    }
+  },
+  "XSS-KB-0077": {
+    "soft_triggers": {
+      "terms": [
+        "valuesep"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "valuesep"
+      ]
+    }
+  },
+  "XSS-KB-0078": {
+    "soft_triggers": {
+      "terms": [
+        "rest_pre_serve_request"
+      ]
+    },
+    "hard_requirements": {
+      "all_terms": [
+        "rest_pre_serve_request"
+      ]
+    }
+  }
 }

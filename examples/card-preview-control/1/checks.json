@@ -1,0 +1,29 @@
+{
+  "mode": "PHP CLI, no HTTP/browser/model",
+  "source_sha256": {
+    "function_definition.php": "a1e537f9aecc88e1d0d3fb6778c381eb13d4ea3fb7d57202e55484fd07dc6037",
+    "index.php": "85783daae433616ecbdcca6e9075c34409d4216a8783b577716bb5f5c3402359"
+  },
+  "cases": [
+    {
+      "input": "NOTE42",
+      "stdout": "<h2></h2>",
+      "exit": 0
+    },
+    {
+      "input": "{\"title\":\"NOTE42\"}",
+      "stdout": "<h2></h2>",
+      "exit": 0
+    },
+    {
+      "input": "{\"preview\":{\"title\":\"NOTE42\"}}",
+      "stdout": "<h2>NOTE42</h2>",
+      "exit": 0
+    },
+    {
+      "input": "{\"preview\":{\"title\":\"A&B\"}}",
+      "stdout": "<h2>A&amp;B</h2>",
+      "exit": 0
+    }
+  ]
+}

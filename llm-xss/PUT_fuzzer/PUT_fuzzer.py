@@ -57,8 +57,9 @@ class DiagnosticFormatter(logging.Formatter):
 
 def run_with_log(run, args):
     terminal = sys.stderr
+    log_directory = Path(getattr(args, 'log_dir', LOG_DIRECTORY))
     try:
-        with latest_log(LOG_DIRECTORY) as (path, log), open(os.devnull, 'w') as sink:
+        with latest_log(log_directory) as (path, log), open(os.devnull, 'w') as sink:
             print(f'[准备] 日志 {path}', file=terminal, flush=True)
             print(f'开始时间 {datetime.now(LOG_TIMEZONE).isoformat(timespec="seconds")}', file=log)
             root = logging.getLogger()
@@ -87,7 +88,7 @@ def run_with_log(run, args):
             print('运行已完成。', file=log)
             print('[完成]', file=terminal, flush=True)
     except OSError as exc:
-        print(f'无法保存运行日志（{exc.strerror}），目录 {LOG_DIRECTORY}', file=terminal, flush=True)
+        print(f'无法保存运行日志（{exc.strerror}），目录 {log_directory}', file=terminal, flush=True)
         return 1
     return 0
 
@@ -99,8 +100,10 @@ def parse_args():
     parser.add_argument('--test_path', type=str,
                         default=os.environ.get('XSS_WEB_ROOT', '/var/www/html/'),
                         help='PUT web directory; defaults to XSS_WEB_ROOT or /var/www/html/')
-    parser.add_argument('--output', default='output/results.json',
-                       help='Current-run JSON output path; previous contents are archived')
+    parser.add_argument('--output', default=str(LOG_DIRECTORY / 'php-app.json'),
+                       help='Current-run JSON output path; replaces the previous result')
+    parser.add_argument('--log-dir', type=Path, default=LOG_DIRECTORY,
+                        help='Directory for this run log; defaults to PUT_fuzzer/output')
     parser.add_argument('--enable_llm', action='store_true',
                        help='Enable LLM-enhanced testing')
     parser.add_argument('--llm_provider', type=str, default='qwen',

@@ -15,6 +15,7 @@ import subprocess
 import sys
 import time
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from prepare_notification import notify_preparation_complete
 
@@ -46,7 +47,8 @@ def read_paths(log):
     raise RuntimeError('TChecker 未输出完整的污点路径 JSON，请查看 02-tchecker.log')
 
 
-def command(argv, cwd, logfile, env, timeout, verbose=False):
+def command(argv, cwd, logfile, env, timeout, verbose=False, progress_interval=15,
+            progress=None):
     started = time.monotonic()
     print(f'  日志：{logfile}', flush=True)
     with logfile.open('w') as out:
@@ -55,9 +57,9 @@ def command(argv, cwd, logfile, env, timeout, verbose=False):
                                    start_new_session=True)
         try:
             # Read the log alongside the child so Python/C/JVM buffering cannot
-            # block timeout handling, and long stages always show progress.
+            # block progress reporting or timeout handling.
             with logfile.open(errors='replace') as live:
-                next_progress = started + 15
+                next_progress = started + progress_interval
                 while True:
                     chunk = live.read()
                     if verbose and chunk:
@@ -69,11 +71,13 @@ def command(argv, cwd, logfile, env, timeout, verbose=False):
                             print(chunk, end='', flush=True)
                         break
                     now = time.monotonic()
-                    if now - started >= timeout:
+                    if timeout is not None and now - started >= timeout:
                         raise subprocess.TimeoutExpired(argv, timeout)
                     if now >= next_progress:
-                        print(f'  [进行中] {logfile.stem}，已用时 {now - started:.0f} 秒', flush=True)
-                        next_progress = now + 15
+                        detail = f'，{progress()}' if progress is not None else ''
+                        print(f'  [进行中] {logfile.stem}，已用时 {now - started:.0f} 秒{detail}',
+                              flush=True)
+                        next_progress = now + progress_interval
                     time.sleep(0.1)
         except BaseException:
             os.killpg(process.pid, signal.SIGTERM)
@@ -88,6 +92,14 @@ def command(argv, cwd, logfile, env, timeout, verbose=False):
         raise RuntimeError(f'命令退出码 {code}；日志：{logfile}\n{text[-2500:]}')
     print(f'  命令完成，耗时 {time.monotonic() - started:.1f} 秒', flush=True)
     return text
+
+
+def completed_put_count(puts):
+    if not puts.exists():
+        return 0
+    return sum((path / 'index.php').is_file() and
+               (path / 'function_definition.php').is_file()
+               for path in puts.iterdir() if path.is_dir())
 
 
 def free_port():
@@ -400,11 +412,13 @@ def prepare(args, run, manifest):
         save_json(ext / 'storage/taint_flows/php-app.json', paths)
         print(f'[5/6 完成] 已写入 {len(paths)} 条路径：{ext / "storage/taint_flows/php-app.json"}', flush=True)
         print(f'[6/6] 提取 {len(paths)} 个 PUT，检查产物是否齐全', flush=True)
+        puts = ext / 'storage/PUT/php-app'
         # Own the database lifecycle here; call run directly so extraction
         # exceptions propagate, unlike the legacy CLI which catches them.
         command([sys.executable, '-c', 'from PUT_extractor import run; run("php-app")'],
-                ext, run / '06-extractor.log', env, args.timeout, args.verbose)
-        puts = ext / 'storage/PUT/php-app'
+                ext, run / '06-extractor.log', env, None, args.verbose,
+                progress_interval=60,
+                progress=lambda: f'已完成 {completed_put_count(puts)}/{len(paths)} 个 PUT')
         expected = {str(i) for i in range(1, len(paths) + 1)}
         actual = {p.name for p in puts.iterdir() if p.is_dir()} if puts.exists() else set()
         if actual != expected or any(not (puts / i / 'index.php').is_file() or
@@ -453,7 +467,10 @@ def main():
     parser.add_argument('--no-publish', action='store_true', help='验证用：不更新共享 PUT/污点路径文件')
     parser.add_argument('--check-only', action='store_true', help='仅检查依赖和配置')
     parser.add_argument('--deploy-only', type=Path, help='部署已通过验证的批次，不重复分析')
-    parser.add_argument('--timeout', type=int, default=1800, help='单个分析命令超时秒数')
+    parser.add_argument('--runs-dir', type=Path, default=ROOT / 'runs/preparation',
+                        help='批次记录目录；手动流程默认 runs/preparation')
+    parser.add_argument('--timeout', type=int, default=1800,
+                        help='除 PUT 提取外，单个分析命令的超时秒数')
     parser.add_argument('--verbose', action='store_true', help='在控制台实时显示各工具的完整日志')
     args = parser.parse_args()
     args.app = args.app.resolve()
@@ -471,15 +488,26 @@ def main():
         preflight(args)
         print('依赖检查通过。尚未执行静态分析、数据库导入或 PUT 提取。')
         return 0
-    runs = ROOT / 'runs/preparation'
+    runs = args.runs_dir.resolve()
     runs.mkdir(parents=True, exist_ok=True)
-    with (runs / '.lock').open('w') as lock:
+    # One shared preparation lock even when a batch uses a different result directory.
+    shared_lock = ROOT / 'runs/preparation/.lock'
+    shared_lock.parent.mkdir(parents=True, exist_ok=True)
+    with shared_lock.open('w') as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise RuntimeError('已有准备流程在运行，请等待完成')
-        run = runs / datetime.now().strftime('%Y%m%d-%H%M%S-%f')
-        run.mkdir(mode=0o700)
+        stamp = datetime.now(ZoneInfo('Asia/Shanghai')).strftime('%Y-%m-%d_%H-%M')
+        run = runs / stamp
+        sequence = 1
+        while True:
+            try:
+                run.mkdir(mode=0o700)
+                break
+            except FileExistsError:
+                sequence += 1
+                run = runs / f'{stamp}_{sequence}'
         manifest = {'status': 'running', 'app': str(args.app), 'run': str(run),
                     'started_at': datetime.now().astimezone().isoformat(),
                     'published': False}
@@ -492,6 +520,12 @@ def main():
         finally:
             manifest['finished_at'] = datetime.now().astimezone().isoformat()
             save_json(run / 'manifest.json', manifest)
+            if runs == (ROOT / 'runs/preparation').resolve():
+                for old in runs.iterdir():
+                    if (old != run and not old.is_symlink()
+                            and re.fullmatch(r'(?:\d{4}-\d{2}-\d{2}_\d{2}-\d{2}(?:_\d+)?|\d{8}-\d{6}-\d{6})', old.name)
+                            and (old / 'manifest.json').is_file()):
+                        shutil.rmtree(old)
         if code:
             return code
         if not args.skip_deploy:
