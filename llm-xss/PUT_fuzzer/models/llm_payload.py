@@ -43,6 +43,8 @@ class LLMPayloadMixin:
         ('openai', 'gpt-4'): 8192,
         ('claude', 'claude-3-opus-20240229'): 4096,
     }
+    # 短 PUT 直接交给模型阅读；长 PUT 继续使用原有的特征摘要。
+    STATIC_RAW_CODE_LIMIT = 4000
     
     def __init__(self, 
                  provider: str = 'qwen',
@@ -681,6 +683,7 @@ class LLMPayloadMixin:
         sanitizers = self._extract_sanitizers(full_code)
         filters = self._extract_filters(full_code)
         encoding_functions = self._extract_encoding_functions(full_code)
+        decoding_functions = self._extract_decoding_functions(full_code)
         
         # 数据流分析（简化版）
         data_flow = self._simple_data_flow_analysis(full_code, input_params, output_points)
@@ -688,14 +691,70 @@ class LLMPayloadMixin:
         return {
             'php_code': php_code[:2000],
             'function_code': function_code[:1000],
+            'raw_php_code': php_code,
+            'raw_function_code': function_code,
             'input_params': input_params,
             'output_points': output_points,
             'sanitizers': sanitizers,
             'filters': filters,
             'encoding_functions': encoding_functions,
+            'decoding_functions': decoding_functions,
+            'decoding_definitions': self._extract_static_decoding_definitions(php_code, function_code),
+            'processing_steps': self._extract_static_processing_steps(php_code, function_code),
             'data_flow': data_flow,
             'code_patterns': self._extract_code_patterns(full_code)
         }
+
+    def _extract_decoding_functions(self, code: str) -> List[str]:
+        """识别 PHP 内置解码函数及名为 decode / *_decode 的自定义函数调用。"""
+        pattern = (r'(?<![\w$])('
+                   r'rawurldecode|urldecode|base64_decode|json_decode|'
+                   r'html_entity_decode|htmlspecialchars_decode|hex2bin|'
+                   r'decode|[A-Za-z_]\w*_decode)\s*\(')
+        return list(dict.fromkeys(match.group(1) for match in
+                                  re.finditer(pattern, code, re.IGNORECASE)))
+
+    def _extract_static_processing_steps(self, php_code: str, function_code: str) -> List[Dict]:
+        """按文件与源码顺序列出转换调用；这不是经过验证的数据流。"""
+        names = (r'htmlspecialchars|htmlentities|strip_tags|filter_var|preg_replace|'
+                 r'str_replace|str_ireplace|addslashes|mysql_real_escape_string|'
+                 r'preg_match|urlencode|rawurlencode|base64_encode|json_encode|'
+                 r'bin2hex|rawurldecode|urldecode|base64_decode|json_decode|'
+                 r'html_entity_decode|htmlspecialchars_decode|hex2bin|decode|'
+                 r'[A-Za-z_]\w*_decode')
+        steps = []
+        for filename, code in (('index.php', php_code),
+                               ('function_definition.php', function_code)):
+            for match in re.finditer(r'(?<![\w$])(' + names + r')\s*\(', code, re.IGNORECASE):
+                line_start = code.rfind('\n', 0, match.start()) + 1
+                if re.search(r'\bfunction\s+$', code[line_start:match.start()], re.IGNORECASE):
+                    continue  # 函数声明不是一次处理调用
+                line_end = code.find('\n', match.end())
+                if line_end < 0:
+                    line_end = len(code)
+                steps.append({
+                    'file': filename,
+                    'line': code.count('\n', 0, match.start()) + 1,
+                    'function': match.group(1),
+                    'code': code[line_start:line_end].strip()[:240],
+                })
+        return steps
+
+    def _extract_static_decoding_definitions(self, php_code: str, function_code: str) -> List[Dict]:
+        """保留自定义解码函数定义附近的原始源码，供长 PUT 判断处理行为。"""
+        definitions = []
+        pattern = r'\bfunction\s+(decode|[A-Za-z_]\w*decode)\s*\('
+        for filename, code in (('index.php', php_code),
+                               ('function_definition.php', function_code)):
+            for match in re.finditer(pattern, code, re.IGNORECASE):
+                excerpt = code[match.start():match.start() + 1200]
+                definitions.append({
+                    'file': filename,
+                    'line': code.count('\n', 0, match.start()) + 1,
+                    'function': match.group(1),
+                    'code': excerpt,
+                })
+        return definitions
     
     def _simple_data_flow_analysis(self, code: str, input_params: List[Dict], 
                                    output_points: List[Dict]) -> List[Dict]:
@@ -766,6 +825,35 @@ class LLMPayloadMixin:
         output_points_str = format_sink_statements(analysis['output_points'])
         expert_strategies, self._expert_strategy_ids = (
             expert_knowledge.format_expert_strategies(analysis, return_ids=True))
+
+        # 只在静态模式分流；短 PUT 不先截断或只发送特征摘要。
+        raw_php_code = analysis.get('raw_php_code', analysis.get('php_code', ''))
+        raw_function_code = analysis.get('raw_function_code', analysis.get('function_code', ''))
+        if len(raw_php_code) + len(raw_function_code) <= self.STATIC_RAW_CODE_LIMIT:
+            function_section = (f"\n### function_definition.php 原文:\n```php\n"
+                                f"{raw_function_code}\n```\n" if raw_function_code else "")
+            return f"""# XSS Payload生成任务（静态分析模式：短 PUT）
+
+## PUT 原文
+### index.php 原文:
+```php
+{raw_php_code}
+```{function_section}
+### 完整输出语句（优先展示与输入相关的语句）:
+{output_points_str}
+
+### 运行时Sink上下文:
+无法解析；源码中的输出语句仅是静态候选，不代表实际执行或浏览器上下文。
+
+{expert_strategies}
+
+## 你的任务:
+请直接阅读上述未经截断的源码，先检查 source（输入来源）、sink（输出位置）、编码和解码函数、净化器与过滤器、输出语句，并判断它们在具体路径上的执行顺序及数据经过的处理；不要把未关联的调用当作同一条数据流。然后基于实际代码生成{max_payloads}个用于本地测试的 XSS payload，包含 alert(711)、confirm(711) 或 prompt(711)。
+
+## 输出格式:
+只返回 JSON 字符串数组，不要添加解释：
+["payload1", "payload2", "payload3"]
+"""
         
         # 格式化数据流
         data_flow_str = ""
@@ -793,6 +881,21 @@ class LLMPayloadMixin:
                 filters_str += f"- {flt['type']}: {flt['pattern'][:50]}\n"
         else:
             filters_str = "未检测到过滤器\n"
+
+        decoding_functions = analysis.get('decoding_functions', [])
+        decoding_definitions = analysis.get('decoding_definitions', [])
+        definitions_str = "\n".join(
+            f"- {item['file']}:{item['line']} {item['function']} 定义附近源码（可能截断）:\n"
+            f"```php\n{item['code']}\n```"
+            for item in decoding_definitions[:3]
+        ) or "无"
+        processing_steps = analysis.get('processing_steps', [])
+        processing_str = "\n".join(
+            f"- {step['file']}:{step['line']} {step['function']}: {step['code']}"
+            for step in processing_steps[:30]
+        ) or "未检测到明确的转换调用"
+        if len(processing_steps) > 30:
+            processing_str += f"\n- 另有 {len(processing_steps) - 30} 处转换调用未展示"
         
         prompt = f"""# XSS Payload生成任务（静态分析模式）
 
@@ -817,6 +920,16 @@ class LLMPayloadMixin:
 
 ### 编码函数:
 {', '.join(analysis['encoding_functions']) if analysis['encoding_functions'] else '无'}
+
+### 解码函数（包括 decode() 类调用）:
+{', '.join(decoding_functions) if decoding_functions else '无'}
+
+### 自定义解码函数定义附近源码:
+{definitions_str}
+
+### 源码中检测到的处理调用（按文件和行号列出）:
+{processing_str}
+这些只是静态候选调用；请结合 source 到 sink 的具体路径，说明输入实际经过哪些编码、解码、净化及过滤步骤和顺序，不要推断无证据的处理链。
 
 ### 代码特征:
 - 引号转义: {'是' if analysis['code_patterns']['has_quotes_escape'] else '否'}
