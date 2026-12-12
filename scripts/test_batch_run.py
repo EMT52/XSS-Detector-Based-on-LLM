@@ -30,11 +30,11 @@ class BatchResultsTest(unittest.TestCase):
                 },
                 'cant_parse_files': ['php-app/4/index.php'],
             }), encoding='utf-8')
-            self.assertEqual(count_results(result, 4), (1, None, 2, 1, 1))
+            self.assertEqual(count_results(result, 4), (1, 1, 2, 1, 1))
             with self.assertRaisesRegex(RuntimeError, '预期 5 个'):
                 count_results(result, 5)
 
-    def test_failed_llm_requests_are_unknown_not_zero(self):
+    def test_failed_llm_requests_keep_confirmed_count_and_incomplete_status(self):
         with tempfile.TemporaryDirectory() as directory:
             result = Path(directory) / 'fuzzer.json'
             result.write_text(json.dumps({
@@ -45,7 +45,7 @@ class BatchResultsTest(unittest.TestCase):
                 }},
                 'cant_parse_files': [],
             }), encoding='utf-8')
-            self.assertEqual(count_results(result, 2), (1, None, 1, 0, 1))
+            self.assertEqual(count_results(result, 2), (1, 0, 1, 0, 1))
             self.assertEqual(count_results(result, 2, llm_enabled=False), (1, 0, 1, 0, 0))
             data = json.loads(result.read_text())
             data['safe_files']['app/2']['LLM_result'] = {'payloads_tested': 2}

@@ -134,7 +134,9 @@ def count_results(path, expected, llm_enabled=True):
             or not value['LLM_result'].get('payloads_tested', 0)
             for value in safe.values()
         )
-        if llm_failures or not valid_responses:
+        # Failed PUTs make the run incomplete, but do not erase confirmed findings.
+        # No LLM response is expected when standard testing found every PUT.
+        if not valid_responses and not llm_failures:
             llm = None
     return standard, llm, incomplete, len(parse_errors), llm_failures
 
